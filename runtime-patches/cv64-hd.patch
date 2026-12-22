@@ -1,0 +1,11 @@
+--- a/cmake/Prerequisites.cmake
++++ b/cmake/Prerequisites.cmake
+@@ -146,7 +146,7 @@
+     ${TOOLCHAIN_C_COMPILER_EXE}
+     --
+     ${CMAKE_ASM_COMPILER}
+-    -I${CMAKE_SOURCE_DIR}/include
++    "-I\"${CMAKE_SOURCE_DIR}/include\""
+     -march=vr4300
+     -EB
+     --)

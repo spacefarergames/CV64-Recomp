@@ -1,0 +1,12 @@
+{
+  "source": "C:\\Users\\patte\\AppData\\Local\\Temp\\codex-clipboard-3aa44aa6-fc67-4f6c-a71b-264e45e4ac15.png",
+  "crop": [
+    32,
+    82,
+    218,
+    166
+  ],
+  "model": "upscayl-lite-4x",
+  "nativeWidth": 176,
+  "nativeHeight": 79.48387096774194
+}

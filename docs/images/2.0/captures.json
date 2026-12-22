@@ -1,0 +1,26 @@
+{
+  "forest": {
+    "fixture": "forest-contact-fixed",
+    "frame": 19
+  },
+  "castle-wall": {
+    "fixture": "stage-castle-2",
+    "frame": 35
+  },
+  "skeleton-ape": {
+    "fixture": "ape-hd-first",
+    "frame": 31
+  },
+  "malus": {
+    "fixture": "malus-violin-final",
+    "frame": 147
+  },
+  "reinhardt": {
+    "fixture": "reinhardt-final",
+    "frame": 33
+  },
+  "native-menu": {
+    "fixture": "ui60-book",
+    "frame": 725
+  }
+}

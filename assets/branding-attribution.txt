@@ -1,0 +1,11 @@
+Current launcher background: supplied by the project owner as Gemini_Generated_Image_vg9af4vg9af4vg9a(1).jpg, copied unchanged to menu-background.jpg.
+Current launcher logo: supplied by the project owner as CastlevaniaLogo.png, copied unchanged to castlevania-logo.png.
+Boot KONAMI artwork: supplied by the project owner as vlcsnap-2026-12-22-21h21m12s936.png; cropped to its artwork, enlarged with Upscayl Lite 4x and prepared with transparent margins for native fades.
+Boot KCE artwork: supplied by the project owner as codex-clipboard-3aa44aa6-fc67-4f6c-a71b-264e45e4ac15.png; enlarged with Upscayl Lite 4x and prepared with transparent margins for native fades.
+Castlevania characters and trademarks belong to Konami. This fan project is unaffiliated with Konami.
+
+Earlier Castlevania 64 logo: supplied by the DankZoneStudios/CV64Recomp upstream project in assets/Logo.svg, extracted unchanged for the HD menu. Castlevania is a Konami property. This fan project is unaffiliated with Konami.
+
+Earlier castle and forest menu backgrounds: generated for Castlevania 64 HD Recomp with OpenAI image generation, December 2026. The principal background was enlarged with Upscayl Lite 4x. The blurred variation is a separate generated backdrop for readable settings.
+
+MedievalSharp: supplied upstream, see assets/medievalsharp/OFL.txt. Inter and the remaining UI fonts retain their accompanying notices.

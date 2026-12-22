@@ -1,0 +1,29 @@
+
+/*
+  In order for rml to parse the base style sheet and combine with this one, any style needs to at least be present.
+  If you add styles to this file later, you can clear the current contents of this file.
+*/
+.rml-needs-something-in-this-file {}
+/* Spacefarer Retro Remasters: artwork-first Castlevania launcher. */
+.hd-menu-art {
+    decorator: image(menu-background-owner.png cover center center);
+    animation: hd-art-drift 22s sine-in-out infinite alternate;
+}
+.hd-modal-art { decorator: image(menu-background-blur.png cover right center); }
+.hd-brand { animation: hd-menu-enter 0.55s cubic-out; }
+.hd-game-actions { animation: hd-menu-enter 0.45s cubic-out; }
+.hd-game-actions button {
+    transition: transform 0.16s cubic-out, background-color 0.16s cubic-out, color 0.16s cubic-out;
+}
+.hd-game-actions button:hover, .hd-game-actions button:focus { transform: translateX(6dp); }
+.hd-modal-panel { animation: hd-menu-enter 0.20s cubic-out; }
+@keyframes hd-menu-enter {
+    from { opacity: 0; transform: translateY(14dp); }
+    to { opacity: 1; transform: translateY(0dp); }
+}
+@keyframes hd-art-drift {
+    from { transform: scale(1.015) translateX(-0.25%); }
+    to { transform: scale(1.035) translateX(0.25%); }
+}
+
+.hd-menu-shade { decorator: horizontal-gradient(#030611a8 #03061155); }

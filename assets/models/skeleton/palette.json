@@ -1,0 +1,32 @@
+{
+  "format": 1,
+  "referenceHashes": [
+    "83732a8087017d47",
+    "9ab7b6ec8df2df43",
+    "e01baf91204c5bdf",
+    "f8cac9f1419529f9"
+  ],
+  "percentiles": [
+    10,
+    50,
+    90
+  ],
+  "targetRGB": [
+    [
+      99.0,
+      66.0,
+      24.0
+    ],
+    [
+      189.0,
+      165.0,
+      99.0
+    ],
+    [
+      222.0,
+      214.0,
+      165.0
+    ]
+  ],
+  "description": "Opaque original skeleton bone albedo; excludes transparent atlas background. Derived palette statistics only."
+}

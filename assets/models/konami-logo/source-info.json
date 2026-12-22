@@ -1,0 +1,12 @@
+{
+  "source": "C:\\Users\\patte\\OneDrive\\Pictures\\VLC SNAPS\\vlcsnap-2026-12-22-21h21m12s936.png",
+  "crop": [
+    640,
+    229,
+    1268,
+    881
+  ],
+  "model": "upscayl-lite-4x",
+  "nativeWidth": 144,
+  "nativeHeight": 149.5031847133758
+}

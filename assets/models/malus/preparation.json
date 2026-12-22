@@ -1,0 +1,25 @@
+{
+  "source": "Meshy_AI_malus_n64_remesh_10k_20261222_texture_remesh_tri.glb",
+  "triangles": 10649,
+  "vertices": 9109,
+  "nativeOwner": "0x92/0xAF",
+  "sections": {
+    "1": 1521,
+    "2": 2575,
+    "3": 2005,
+    "4": 290,
+    "5": 360,
+    "6": 212,
+    "8": 320,
+    "9": 338,
+    "10": 206,
+    "17": 444,
+    "18": 638,
+    "19": 288,
+    "20": 348,
+    "21": 646,
+    "22": 280
+  },
+  "jointCaps": 20,
+  "jointBridgeTriangles": 178
+}

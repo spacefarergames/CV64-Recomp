@@ -1,0 +1,27 @@
+# Apply only the HD changes to the pinned upstream dependencies. Safe to repeat.
+get_filename_component(CV64_HD_ROOT "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)
+function(cv64_hd_apply_patches)
+    find_program(CV64_HD_GIT git REQUIRED)
+    foreach(project rt64 RecompFrontend N64ModernRuntime cv64 plume)
+        set(patch "${CV64_HD_ROOT}/runtime-patches/${project}-hd.patch")
+        set(repo "${CV64_HD_ROOT}/lib/${project}")
+        if(project STREQUAL "plume")
+            set(repo "${CV64_HD_ROOT}/lib/rt64/src/contrib/plume")
+        endif()
+        execute_process(COMMAND "${CV64_HD_GIT}" apply --check --reverse --ignore-space-change "${patch}"
+            WORKING_DIRECTORY "${repo}" RESULT_VARIABLE applied OUTPUT_QUIET ERROR_QUIET)
+        if(applied EQUAL 0)
+            continue()
+        endif()
+        execute_process(COMMAND "${CV64_HD_GIT}" apply --check --ignore-space-change "${patch}"
+            WORKING_DIRECTORY "${repo}" RESULT_VARIABLE clean ERROR_VARIABLE error)
+        if(NOT clean EQUAL 0)
+            message(FATAL_ERROR "HD patch conflicts with lib/${project}; preserve local changes and resolve before building.\n${error}")
+        endif()
+        execute_process(COMMAND "${CV64_HD_GIT}" apply --whitespace=nowarn --ignore-space-change "${patch}"
+            WORKING_DIRECTORY "${repo}" COMMAND_ERROR_IS_FATAL ANY)
+    endforeach()
+endfunction()
+if(CMAKE_SCRIPT_MODE_FILE STREQUAL CMAKE_CURRENT_LIST_FILE)
+    cv64_hd_apply_patches()
+endif()

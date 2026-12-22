@@ -1,0 +1,27 @@
+{
+  "source": "Meshy_AI_skeleton_ape_rigged_20261222_animate.glb",
+  "nativeOwner": "0xAE",
+  "nativeClubRetained": true,
+  "rigidSections": {
+    "1": 459,
+    "2": 3612,
+    "3": 978,
+    "4": 216,
+    "5": 168,
+    "6": 192,
+    "7": 536,
+    "8": 132,
+    "9": 198,
+    "10": 546,
+    "12": 461,
+    "13": 304,
+    "14": 882,
+    "15": 420,
+    "16": 328,
+    "17": 866
+  },
+  "jointCaps": 18,
+  "triangles": 10298,
+  "vertices": 8997,
+  "nativePaletteSamples": 10247
+}

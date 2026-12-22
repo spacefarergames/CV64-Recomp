@@ -1,0 +1,10 @@
+{
+  "source": "Meshy_AI_castlevania_castle_30k_20261222_texture_remesh_tri.glb",
+  "triangles": 30000,
+  "vertices": 28309,
+  "nativeDisplayList": "0x0600fc70",
+  "nativeAsset": "0x69",
+  "fitScale": 123.61489940924318,
+  "targetFloor": -76,
+  "targetHeight": 158
+}

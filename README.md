@@ -1,107 +1,92 @@
-# CV64 Recomp
-![Logo](RemasteredLauncherDialog.png)
+<p align="center"><img src="assets/castlevania-logo.png" width="560" alt="Castlevania 64"></p>
+<h1 align="center">Castlevania 64 HD Recomp Â· 2.0</h1>
+<p align="center"><b>SPACEFARER RETRO REMASTERS</b><br>A native PC recompilation. A detailed HD presentation. The original adventure.</p>
+<p align="center"><a href="https://github.com/spacefarergames/CV64-Recomp/releases/latest"><b>DOWNLOAD FOR WINDOWS x64</b></a> Â· <a href="#gallery">Screenshots</a> Â· <a href="docs/CHANGELOG-2.0.md">Whatâ€™s new</a> Â· <a href="BUILDING.md">Build from source</a></p>
 
-Static Recomp and Remaster of Castlevania 64
-Castlevania 64 Remastered (Claude Bravo)
-– Release Notes & Feature Overview
-🚀 Major Upgrade: A Fully Native PC Port
-This release is a complete native port of Castlevania 64, rebuilt from the ground up with refactored code, modern systems, and deep engine‑level fixes.
-The result is the smoothest, cleanest, most accurate version of the game ever released.
-Key Engine Improvements
-- True 60 FPS gameplay across all areas
-- No more slowdowns, even in heavy combat or crowded scenes
-- Menus now run at 60 FPS
-- Massively increased model detail, texture quality, and animation smoothness (interpolated)
-- Brand‑new lighting engine
-- Complete elimination of original DMA stalls
-- Improved text rendering and removal of low‑quality framebuffer artifacts
-- Performance‑critical engine hacks replaced with stable modern code
+![Castlevania 64 HD Recomp launcher artwork](assets/menu-background.jpg)
 
-🎮 Gameplay Enhancements
-Manual D‑Pad Camera Control
-At long last, Castlevania 64 has full manual camera control, just like modern 3D action games.
-This required deep engine surgery — but it transforms platforming and exploration.
-Gameplay Fixes
-- Camera Speed Fix – First‑person camera is now responsive
-- Soft‑lock Prevention – Detects and recovers from stuck states
-- Collision Fixes – Prevents fall‑through and edge‑case clipping
-- Actor Spawn Throttling – Prevents slowdowns when many enemies appear
-- Pickup System Fixes – Items no longer desync or disappear
+**Version 2.0 replaces this repositoryâ€™s previous implementation with a native recompilation and HD remaster**, based on [DankZoneStudios/CV64Recomp](https://github.com/DankZoneStudios/CV64Recomp). Play the Nintendo 64 adventure with HD character models, an included texture library, widescreen presentation, smooth menus, richer forests and modern camera controls. No emulator is required.
 
-🎨 Graphics Enhancements
-- Framerate Stability – Eliminates DMA stalls
-- Extended Fog Distance – Better visibility without losing atmosphere
-- Modern rendering backend via Mupen‑derived technology
-- Upscaled and redesigned textures throughout the game (HD Texture Pack already included)
-- Improved lighting, shadows, and material response
-- No ROM file or original assets used, it's a complete static recomp based on the CV64 Decomp efforts
+This is an unofficial fan project, unaffiliated with Konami. Supply your own compatible game ROM; no ROM is included.
 
-🎵 Audio Improvements
-- BGM Restoration Fix – Music no longer cuts out after death or transitions
-- Audio Reset Prevention – Eliminates music dropouts
-- Crackling/Popping Fixes – Clean, stable audio pipeline
-- Improved mixing and timing accuracy
-- 
-💾 Save System Protection- Save Corruption Prevention – Validates save file numbers and prevents invalid writes
-- Door/State Tracking Fixes – Eliminates soft‑locks caused by incorrect state transitions
+## Start playing
 
-⚡ Quality of Life Options- Skip Intro Logos (optional)
-- Faster Text Speed (optional)
-- Improved loading behavior
-- Cleaner UI and more readable fonts
-- 
-🟥 New Boot Experience
-While these display, the game performs:
-- Texture and asset unpacking
-- One‑time compilation for the user’s PC
-After the first run, the game boots instantly.
+1. Download **Castlevania64-HD-Recomp-2.0-Windows-x64.zip** from [Releases](https://github.com/spacefarergames/CV64-Recomp/releases/latest).
+2. Extract the **whole ZIP** into a writable folder. Do not run the game from inside the archive.
+3. Run **Launch Castlevania 64 HD Recomp.cmd** or **CV64Recompiled.exe**.
+4. Import your own **Castlevania (USA), version 1.0** ROM when prompted. This is Castlevania 64, not Legacy of Darkness.
+5. Open **Graphics** to choose a display rate and adjust individual HD features. **Manual 60** enables a 60 FPS presentation while native game logic keeps its original timing.
 
-🧠 Novel Hybrid Emulation + Native Execution This project uses a cutting‑edge technique:- Game‑specific native code execution
-- 12 performance‑critical functions recompiled
-- Transparent operation — no user configuration
-- Safe fallbacks on all error paths
-- 
-Performance Gains- 15–40% CPU reduction
-- 20–35% FPS increase
-- Smoother gameplay
-- 50,000–200,000 hook calls per second
-- 98–99% recomp native success rate
-  
-This is a rare and advanced emulation strategy — almost no other projects do this. Minor emulation was needed to fill in the gaps that CV64 Decomp team hadn't done yet.
+The bundled RTZ texture pack is enabled in the fresh portable configuration. Additional textures can be captured and enlarged automatically with **Upscayl Lite** during play. Keep the accompanying folders beside the executable.
 
-🐛 Major Issues Fixed- DMA stalls → eliminated
-- Camera lag → fixed
-- Music glitch after death → fixed
-- Save corruption → prevented
-- Door lock desync → fixed
-- Collision bugs → fixed
-- Fog issues → improved
-- Cutscene soft‑locks → resolved
-- 
-📚 Technical Background
-This remaster was made possible thanks to:- Symbol maps and documentation from original Castlevania 64 developers and CV64 Decomp Team
-- Support from the decompilation community
-- Reverse engineering of the 1.0 ROM (the only version with complete symbol data)
-- Integration of three major codebases:
-- Mupen backend for modern rendering
-- Recompiled Castlevania 64 engine with extensive patches
-- Bakery Engine (Spacefarer Retro Remasters Engine) tying everything together
+**Supported original big-endian ROM SHA-1:** `989a28782ed6b0bc489a1bbbd7bec355d8f2707e`.
 
-The 1.1 and 1.2 revisions introduced regressions and hacks; this remaster undoes those issues and restores the intended behavior while adding modern enhancements.This was a massive undertaking — nearly 30‑year‑old fixed‑function code, MIPS‑to‑C++ conversions, lighting system redesigns, and engine‑level patching across thousands of lines.
+**Upgrading:** extract 2.0 into a fresh folder. Do not merge the older implementationâ€™s executables, plugins or configuration into this native runtime. Preserve a backup of existing saves.
 
-❤️ A Note From the Team
-Castlevania 64 never deserved the criticism it received at launch.
-Its atmosphere, gameplay, and charm were always there — buried under hardware limits and rushed development.This remaster brings the game into the 21st century with the respect it always deserved.
-And why not Legacy of Darkness?
-Because Castlevania 64 is the one that needed saving — and now it finally has been.
-All source changes are included in the release.
+## An HD cast, with native animation
 
-Whats Next
-All these are already foundationally implemented, but need further work-
--Mod System and Model Viewer - Code is there to support this, but needs finishing
--External asset loading - The ROM is not needed at all for this Recomp to function, but we have added the ability to load external soundtrack replacement, (for example, picking up items / crystals plays an external WAV) so the ability to replace music and sound is already there)
--Fix the post processing pipeline - We did get reflections, bloom and other effects working but we revoked it due to severe stability issues. This needs fixing.
--Additional Camera fixups- The current code that modifies the camera system is currently not reliable due to many game states and overlays that dont always talk to each other well.
+| Model | Integration |
+| --- | --- |
+| **Carrie** | Detailed textured replacement, native body animation, retained original tassels and controlled head deformation |
+| **Reinhardt** | Detailed textured replacement with native movement and adjustable brightness for the gothic lighting |
+| **Skeletons** | HD regular enemies with native walking, attacks and jaw motion; original weapons and a native-matched bone palette |
+| **Giant Ape Skeleton** | Separate HD boss option, native articulated body and jaw, original club and native per-part lighting |
+| **Malus** | HD opening character with the native violin performance, closed-eye artwork during playing and original instrument attachment |
+| **Opening castle** | Detailed castle replacement integrated with the intro and its native reflected view |
 
-BUILDING
-For easy building on Windows, use Visual Studio 2026 release and open from the SLNX. Symbols are all there, but a copy of CV64 Decomp may be needed for reference and implementation. Currently builds for Windows X64 but it's possible to get this building on Linux and macOS due to use of SDL lib.
+Character replacements have independent **Graphics** switches. The original game controls movement, combat, timing and collision. HD clothing and replacement silhouettes remain approximations of the native rigs.
+
+## A richer castle and forest
+
+| Feature | What it adds |
+| --- | --- |
+| **HD texture library** | **15,677 replacement entries**, including world textures and supported HUD, font and 2D assets |
+| **Live Upscayl Lite** | Asynchronous capture, bounded GPU batches and live updates; originals remain visible until replacements finish |
+| **Reactive vegetation** | Varied curved grass, player bending, surface-anchored leaves and bushier crossed-card tree canopies |
+| **Forest atmosphere** | Slow local motes, terrain-local ground mist and extended distant foliage in Forest of Silence |
+| **Stage contact shadows** | Soft wall/cliff-to-ground shading plus bounded structural projections, including Forest of Silence terrain |
+| **Actor shadows** | Soft animated planar silhouettes clipped to eligible visible ground |
+| **Lighting and depth** | Adjustable depth-based lighting, bloom and ambient contact shading without requiring RT64 ray tracing |
+| **Water** | Animated ripples, restrained highlights and inexpensive Fresnel environment reflections; the intro retains its native mirrored view |
+| **Wet and stone surfaces** | Reviewed horizontal stone-floor sheen and patchy wet-ground highlights |
+
+The RTZ uses lossless Deflate compression and reads textures as needed. Its images were reduced to **70% of their previous width and height**, making the archive about **1.00 GB**, down from 1.92 GB. Character atlases retain their sizes and prepared compressed mip chains.
+
+## Smoother presentation and useful controls
+
+- **Widescreen:** expanded native book backgrounds and full-width screen fades.
+- **Smooth menus and HUD:** guarded interpolation for menu geometry, highlights, HUD and dialogue motion at the selected display rate. Game logic, text reveal and timers keep native timing.
+- **Mouse and D-pad camera:** orbit within native camera collision and modes; moving forward smoothly returns toward the selected native view.
+- **HD title and publisher artwork:** refreshed title presentation, KONAMI/KCE logos and an additional 2026 recomp credit.
+- **Audio resilience:** continuous resampling, adjustable reserve and ramped underrun recovery.
+- **Startup and streaming:** background pack preparation, prepared model geometry and BC3 mip caches, prioritized visible textures and bounded UI preloading.
+- **Individual settings:** model toggles, vegetation, particles, mist, water, shadows, lighting, bloom and AO. The obsolete Note Saving option is removed.
+
+Enable **Mouse Camera** or **D-pad Camera** in Graphics. D-pad left/right turns and up/down tilts; **R** clears the added orbit while retaining its native action. **Camera Rotation Speed** adjusts sensitivity. Menus and cutscenes release mouse capture.
+
+## Gallery
+
+Actual launcher and in-game captures. Earlier screenshots remain in [docs/images](docs/images).
+
+![Version 2.0 native launcher](docs/images/2.0/launcher.jpg)
+
+<table>
+<tr><td><img src="docs/images/2.0/forest.jpg" alt="HD Carrie and forest cliff contact shading"><br><b>Forest of Silence</b> â€” HD Carrie, vegetation and soft cliff-edge shading.</td><td><img src="docs/images/2.0/castle-wall.jpg" alt="Castle Wall structural shadows"><br><b>Castle Wall</b> â€” textured architecture and structural shadows.</td></tr>
+<tr><td><img src="docs/images/2.0/skeleton-ape.jpg" alt="HD Giant Ape Skeleton"><br><b>Giant Ape Skeleton</b> â€” the native articulated rig with an HD body.</td><td><img src="docs/images/2.0/malus.jpg" alt="HD Malus playing the violin"><br><b>Malus</b> â€” the opening violin performance.</td></tr>
+<tr><td><img src="docs/images/2.0/reinhardt.jpg" alt="HD Reinhardt"><br><b>Reinhardt</b> â€” an independent HD player option.</td><td><img src="docs/images/2.0/native-menu.jpg" alt="Widescreen HD book menu"><br><b>Native menus</b> â€” HD assets and widescreen presentation.</td></tr>
+</table>
+
+## Performance and effect limits
+
+Start with **Balanced** effects. **Upscayl GPU Budget â†’ Background** throttles batches and pauses new work when render or audio deadlines slip. **After play** postpones GPU upscaling until exit; the included texture library remains available during play. **Fast** finishes sooner but competes more with rendering. **Sound â†’ Audio Buffer â†’ Stable** provides a larger audio reserve.
+
+Effects use raster geometry and visible depth; no ray-tracing-capable GPU is required. Stage shadows have bounded geometry and distance budgets, and screen-space AO cannot shade unseen surfaces. Water and floor reflections approximate an environment rather than reflecting off-screen actors. Mist uses bounded intersecting layers rather than full volumetric ray marching. First-time generation and hardware contention can still cause delays; lower effects or vegetation density on slower hardware.
+
+## Source, credits and support
+
+- [Build the native runtime](BUILDING.md)
+- [Texture pipeline and cache management](docs/hd-textures.md)
+- [Version 2.0 notes and validation limits](docs/CHANGELOG-2.0.md)
+- [Report an issue](https://github.com/spacefarergames/CV64-Recomp/issues) â€” include the level, character, GPU, driver, settings and a screenshot when possible.
+
+Thanks to the CV64 decompilation and recompilation contributors, N64Recomp, N64ModernRuntime, RecompFrontend, RT64, Plume, RmlUi, SDL and Upscayl. See [upstream documentation](docs/UPSTREAM-README.md), [COPYING](COPYING), [third-party notices](THIRD_PARTY_NOTICES.md) and [asset attribution](assets/branding-attribution.txt). Dependency patches and build instructions accompany this GPL-3.0 project. Castlevania and its characters belong to Konami.

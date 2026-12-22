@@ -1,0 +1,9 @@
+# Violin closed-eye texture
+
+The built-in image generator edited two crops of the supplied Malus atlas into `violin-eye-patches.png`. `tools/prepare_malus_violin_texture.ps1` integrates only feathered eye regions into `diffuse-violin.png`; all other original atlas texels and alpha remain exact. `diffuse.png` is retained for ordinary gameplay Malus. Runtime selects the closed-eye variant for opening/title violin actor 0xAF, including its second/reflected copy.
+
+The source crops are `(3260,40,380,340)` and `(3140,2080,450,400)` in the 4096-square supplied atlas. The generated sheet uses the same relative panel geometry as a 1660x800 reference sheet. Rebuild the variant and its mip chain after changing the patch sheet. The source GLB has no authored facial-expression rig; this change is a texture variant.
+
+## Generation prompt
+
+Edit these TWO game UV texture reference crops into ONE texture patch sheet with two separate panels, the first reference on the LEFT and second on the RIGHT. Each panel must keep the original image's framing, orientation, aspect ratio, colors and UV layout EXACTLY. The only edit: replace each visible OPEN EYE with a peacefully CLOSED EYELID, same pale warm skin tone as the surrounding face, with a fine dark curved closed lash line. Keep the separate purple eyebrow intact and unchanged. Do not rotate or straighten the faces: these are UV islands tilted sideways intentionally. Do not change hair, nose, cheek, clothing, black background, or any other detail. First panel source is 380x340, second is 450x400. Use a total sheet of 1660x800 pixels: left panel exactly x0..759,y0..679 (2x first reference), right panel x760..1659,y0..799 (2x second reference); remaining left lower area black. No labels or extra border. Closed relaxed eyes for a boy playing violin. Output the actual edited UV textures, not a rendered character.

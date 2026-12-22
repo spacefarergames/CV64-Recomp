@@ -1,0 +1,12 @@
+{
+  "state": "passed",
+  "texture_count": 15677,
+  "dimensions_checked": 15677,
+  "native_alpha_samples": 49,
+  "refinement_pass_2": 14509,
+  "scale": 0.7,
+  "archive_bytes": 1001493220,
+  "compression": "Deflate",
+  "archive_crc": "passed",
+  "manifest_state_equal": true
+}

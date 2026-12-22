@@ -1,0 +1,31 @@
+{
+  "format": 1,
+  "referenceHashes": [
+    "a76f2a278e9e7d97",
+    "d9f861f6d5605796",
+    "e87b41849f0113b0"
+  ],
+  "percentiles": [
+    10,
+    50,
+    90
+  ],
+  "targetRGB": [
+    [
+      49.0,
+      41.0,
+      33.0
+    ],
+    [
+      140.0,
+      140.0,
+      123.0
+    ],
+    [
+      189.0,
+      189.0,
+      181.0
+    ]
+  ],
+  "description": "Native Giant Ape Skeleton body albedo; native per-part lighting is retained."
+}

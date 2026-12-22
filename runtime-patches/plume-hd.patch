@@ -1,0 +1,12 @@
+--- a/plume_d3d12.cpp
++++ b/plume_d3d12.cpp
+@@ -2482,7 +2482,8 @@
+     }
+     
+     void D3D12CommandList::setSamplePositions(const RenderTexture *texture) {
+-        assert(texture != nullptr);
++        // A texture-to-readback-buffer copy has no destination texture.
++        if (texture == nullptr) { resetSamplePositions(); return; }
+ 
+         const D3D12Texture *interfaceTexture = static_cast<const D3D12Texture *>(texture);
+         if (interfaceTexture->desc.multisampling.sampleLocationsEnabled) {

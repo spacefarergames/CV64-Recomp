@@ -1,0 +1,25 @@
+{
+  "source": "Meshy_AI_castlevania_skeleton_remesh_10k_20261222_texture_remesh_tri.glb",
+  "triangles": 10401,
+  "vertices": 9331,
+  "nativeOwner": "0xA8",
+  "sections": {
+    "1": 1190,
+    "2": 4005,
+    "3": 910,
+    "4": 132,
+    "5": 173,
+    "6": 311,
+    "7": 354,
+    "8": 173,
+    "9": 269,
+    "10": 301,
+    "12": 293,
+    "13": 350,
+    "14": 666,
+    "15": 274,
+    "16": 336,
+    "17": 664
+  },
+  "jointCaps": 42
+}

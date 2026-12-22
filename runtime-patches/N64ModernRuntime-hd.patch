@@ -1,0 +1,64 @@
+--- a/librecomp/include/librecomp/game.hpp
++++ b/librecomp/include/librecomp/game.hpp
+@@ -2,6 +2,7 @@
+ #define __RECOMP_GAME__
+ 
+ #include <vector>
++#include <span>
+ #include <filesystem>
+ 
+ #include "recomp.h"
+@@ -86,6 +87,7 @@
+     void register_config_path(std::filesystem::path path);
+     std::filesystem::path get_config_path();
+     bool register_game(const recomp::GameEntry& entry);
++    bool register_embedded_rom(const std::u8string& game_id, std::span<const uint8_t> bytes);
+     void check_all_stored_roms();
+     bool load_stored_rom(std::u8string& game_id);
+     RomValidationError select_rom(const std::filesystem::path& rom_path, std::u8string& game_id);
+--- a/librecomp/src/recomp.cpp
++++ b/librecomp/src/recomp.cpp
+@@ -193,7 +193,17 @@
+     return true;
+ }
+ 
++static std::unordered_map<std::u8string,std::span<const uint8_t>> embedded_roms;
++
++bool recomp::register_embedded_rom(const std::u8string& game_id, std::span<const uint8_t> bytes) {
++    auto game=game_roms.find(game_id);
++    if(game==game_roms.end() || bytes.empty() || XXH3_64bits(bytes.data(),bytes.size())!=game->second.rom_hash) return false;
++    embedded_roms[game_id]=bytes;
++    return true;
++}
++
+ bool check_stored_rom(const recomp::GameEntry& game_entry) {
++    if(embedded_roms.contains(game_entry.game_id)) return true;
+     std::vector stored_rom_data = read_file(config_path / game_entry.stored_filename());
+ 
+     if (!check_hash(stored_rom_data, game_entry.rom_hash)) {
+@@ -226,6 +236,11 @@
+         return false;
+     }
+     
++    auto embedded=embedded_roms.find(game_id);
++    if(embedded!=embedded_roms.end()) {
++        recomp::set_rom_contents(std::vector<uint8_t>(embedded->second.begin(),embedded->second.end()));
++        return true;
++    }
+     std::vector<uint8_t> stored_rom_data = read_file(config_path / find_it->second.stored_filename());
+ 
+     if (!check_hash(stored_rom_data, find_it->second.rom_hash)) {
+--- a/ultramodern/src/events.cpp
++++ b/ultramodern/src/events.cpp
+@@ -213,8 +213,9 @@
+         }
+         total_vis = new_total_vis;
+ 
+-        // If the game hasn't started yet, set a dummy VI mode and origin.
+-        if (!ultramodern::is_game_started()) {
++        // A launcher can request startup before the game initializes its VI mode.
++        // Keep the first retrace valid until osViSetMode supplies the real mode.
++        if (!ultramodern::is_game_started() || events_context.vi.get_next_state()->mode == nullptr) {
+             static bool odd = false;
+             set_dummy_vi(odd);
+             odd = !odd;
