@@ -1,4 +1,8 @@
+#include "common/rt64_hd_effects.h"
+#include "common/rt64_hd_draw_distance.h"
 #include <cmath>
+#include <cstdio>
+#include <cstdlib>
 
 #include "recomp.h"
 #include "librecomp/overlays.hpp"
@@ -340,3 +344,15 @@ extern "C" void recomp_tlb_lookup(uint8_t* rdram, recomp_context* ctx) {
 
     _return(ctx, newAddr);
 }
+
+// The comparison reads the extended bound; the next instruction restores the
+// original register before native frustum and fog calculations can use it.
+static thread_local float cv64_visibility_original=0;
+extern "C" void cv64_hd_extend_visibility(uint8_t*,recomp_context* ctx){
+    cv64_visibility_original=ctx->f28.fl;
+    const bool enabled=RT64::HD::gameplay.load()&&RT64::HD::extendedDrawDistance.load();
+    ctx->f28.fl=RT64::HD::extendedNativeVisibility(ctx->f28.fl,enabled);
+    static bool noted=false;
+    if(enabled&&!noted&&std::getenv("CV64_HD_DIAGNOSTICS")){fprintf(stderr,"HD draw distance: native visibility x1.5; projection and fog unchanged\n");noted=true;}
+}
+extern "C" void cv64_hd_restore_visibility(uint8_t*,recomp_context* ctx){ctx->f28.fl=cv64_visibility_original;}

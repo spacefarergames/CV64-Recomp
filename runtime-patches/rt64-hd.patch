@@ -276,8 +276,21 @@
 +}
 +} }
 --- /dev/null
++++ b/src/common/rt64_hd_draw_distance.h
+@@ -0,0 +1,10 @@
++#pragma once
++#include <algorithm>
++#include <cmath>
++namespace RT64 { namespace HD {
++// Extend visibility tests, never the projection or native fog equations.
++inline float extendedNativeVisibility(float distance,bool enabled){
++    if(!enabled||!std::isfinite(distance)||distance<=0)return distance;
++    return std::max(distance,std::min(distance*1.5f,30000.f));
++}
++} }
+--- /dev/null
 +++ b/src/common/rt64_hd_effects.h
-@@ -0,0 +1,54 @@
+@@ -0,0 +1,55 @@
 +#pragma once
 +#include <atomic>
 +#include <cstdint>
@@ -291,6 +304,7 @@
 +inline std::atomic<bool> skeletonModel{true},skeletonApeModel{true},malusModel{true},castleModel{true},titleLogoModel{true};
 +// Native Carrie is about 14 units tall (142-unit mesh at 0.1 scale).
 +inline constexpr float SceneUnitsPerMeter=10.0f;
++inline std::atomic<bool> extendedDrawDistance{true};
 +inline std::atomic<bool> mouseCamera{true},dpadCamera{true};
 +inline std::atomic<float> cameraOrbitSpeed{0.5f};
 +inline std::atomic<bool> actorShadows{true},stageShadows{true};
@@ -470,6 +484,60 @@
 +}
 +} }
 --- /dev/null
++++ b/src/common/rt64_hd_shadow_stability.h
+@@ -0,0 +1,51 @@
++#pragma once
++#include "rt64_hd_stage_shadow.h"
++#include <set>
++namespace RT64 { namespace HD {
++inline std::vector<float> seamlessShadowMask(const std::vector<std::array<ShadowPoint,3>>& triangles,unsigned n,float x,float y,float spacing,unsigned passes){
++    const unsigned halo=passes*2,size=n+halo*2;
++    auto padded=planarShadowMask(triangles,size,x-halo*spacing,y-halo*spacing,spacing,spacing,passes);
++    std::vector<float> result(n*n);for(unsigned yy=0;yy<n;++yy)for(unsigned xx=0;xx<n;++xx)result[yy*n+xx]=padded[(yy+halo)*size+xx+halo];return result;
++}
++inline float shadowGridSample(const std::vector<float>& values,unsigned n,float x,float y,float spacing,const ShadowPoint& point,float spacingY=0){
++    if(spacingY<=0)spacingY=spacing;
++    if(values.size()!=n*n||n<2)return 0;float u=std::clamp((point[0]-x)/spacing,0.f,float(n-1)),v=std::clamp((point[1]-y)/spacingY,0.f,float(n-1));
++    unsigned ix=std::min(unsigned(u),n-2),iy=std::min(unsigned(v),n-2);float a=u-ix,b=v-iy;
++    return (values[iy*n+ix]*(1-a)+values[iy*n+ix+1]*a)*(1-b)+(values[(iy+1)*n+ix]*(1-a)+values[(iy+1)*n+ix+1]*a)*b;
++}
++inline std::vector<ShadowPoint> clipShadowTriangle(const std::array<ShadowPoint,3>& subject,const std::array<ShadowPoint,3>& receiver){
++    const auto cross=[](const ShadowPoint& a,const ShadowPoint& b,const ShadowPoint& p){return (b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0]);};
++    const float orientation=cross(receiver[0],receiver[1],receiver[2]);if(std::abs(orientation)<1e-8f)return {};
++    const float sign=orientation>0?1.f:-1.f;std::vector<ShadowPoint> polygon(subject.begin(),subject.end());
++    for(unsigned edge=0;edge<3&&!polygon.empty();++edge){std::vector<ShadowPoint> next;auto previous=polygon.back();float before=cross(receiver[edge],receiver[(edge+1)%3],previous)*sign;
++        for(const auto& point:polygon){float after=cross(receiver[edge],receiver[(edge+1)%3],point)*sign;bool was=before>=-1e-6f,is=after>=-1e-6f;
++            if(was!=is){float denominator=before-after;if(std::abs(denominator)>1e-10f){float t=std::clamp(before/denominator,0.f,1.f);next.push_back({previous[0]+(point[0]-previous[0])*t,previous[1]+(point[1]-previous[1])*t,0});}}
++            if(is)next.push_back(point);previous=point;before=after;
++        }polygon=std::move(next);
++    }return polygon;
++}
++struct ShadowFootprint {std::vector<ShadowPoint> points;std::vector<uint32_t> faces;};
++inline ShadowFootprint clippedShadowFootprint(const std::vector<float>& mask,const std::vector<float>& coverage,const std::vector<std::array<ShadowPoint,3>>& receivers,unsigned n,float x,float y,float spacing,float spacingY=0){
++    if(spacingY<=0)spacingY=spacing;
++    ShadowFootprint mesh;if(n<2||mask.size()!=n*n||coverage.size()!=n*n)return mesh;
++    for(unsigned yy=0;yy<n;++yy)for(unsigned xx=0;xx<n;++xx)mesh.points.push_back({x+xx*spacing,y+yy*spacingY,0});
++    std::vector<std::array<ShadowPoint,3>> unique;std::set<std::array<int32_t,6>> seen;
++    for(const auto& receiver:receivers){std::array<std::array<int32_t,2>,3> p{};for(unsigned i=0;i<3;++i)for(unsigned a=0;a<2;++a)p[i][a]=int32_t(std::lround(receiver[i][a]*1024));std::sort(p.begin(),p.end());std::array<int32_t,6> key{p[0][0],p[0][1],p[1][0],p[1][1],p[2][0],p[2][1]};if(seen.insert(key).second)unique.push_back(receiver);}
++    bool bent=false;for(const auto& receiver:unique)for(const auto& point:receiver)bent=bent||std::abs(point[2])>.002f;
++    for(unsigned i=0;i<n*n;++i)if(coverage[i]>.5f)for(const auto& receiver:unique){auto height=shadowReceiverHeight(receiver,mesh.points[i][0],mesh.points[i][1]);if(height){mesh.points[i][2]=*height;break;}}
++    for(unsigned yy=0;yy+1<n;++yy)for(unsigned xx=0;xx+1<n;++xx){unsigned a=yy*n+xx,b=a+1,c=a+n,d=c+1;
++        for(const auto& ids:std::array<std::array<unsigned,3>,2>{{{a,b,c},{c,b,d}}}){
++            if(std::max({mask[ids[0]],mask[ids[1]],mask[ids[2]]})<.005f)continue;
++            if(!bent&&coverage[ids[0]]>.5f&&coverage[ids[1]]>.5f&&coverage[ids[2]]>.5f){mesh.faces.insert(mesh.faces.end(),ids.begin(),ids.end());continue;}
++            const std::array<ShadowPoint,3> triangle{mesh.points[ids[0]],mesh.points[ids[1]],mesh.points[ids[2]]};
++            for(const auto& receiver:unique){float loX=std::min({receiver[0][0],receiver[1][0],receiver[2][0]}),hiX=std::max({receiver[0][0],receiver[1][0],receiver[2][0]}),loY=std::min({receiver[0][1],receiver[1][1],receiver[2][1]}),hiY=std::max({receiver[0][1],receiver[1][1],receiver[2][1]});
++                if(hiX<x+xx*spacing||loX>x+(xx+1)*spacing||hiY<y+yy*spacingY||loY>y+(yy+1)*spacingY)continue;
++                auto polygon=clipShadowTriangle(triangle,receiver);if(polygon.size()<3)continue;for(auto& point:polygon)point[2]=shadowReceiverHeight(receiver,point[0],point[1]).value_or(0.f);float area=0;for(size_t i=0;i<polygon.size();++i)area+=polygon[i][0]*polygon[(i+1)%polygon.size()][1]-polygon[i][1]*polygon[(i+1)%polygon.size()][0];if(std::abs(area)<1e-7f)continue;
++                const uint32_t first=uint32_t(mesh.points.size());mesh.points.insert(mesh.points.end(),polygon.begin(),polygon.end());for(unsigned i=1;i+1<polygon.size();++i)mesh.faces.insert(mesh.faces.end(),{first,first+i,first+i+1});
++            }
++        }
++    }
++    return mesh;
++}
++inline float shadowTransition(float elapsed){const float value=std::clamp(elapsed/.25f,0.f,1.f);return value*value*(3-2*value);}
++} }
+--- /dev/null
 +++ b/src/common/rt64_hd_skeleton_pose.h
 @@ -0,0 +1,11 @@
 +#pragma once
@@ -485,15 +553,23 @@
 +} }
 --- /dev/null
 +++ b/src/common/rt64_hd_stage_shadow.h
-@@ -0,0 +1,40 @@
+@@ -0,0 +1,48 @@
 +#pragma once
 +#include "rt64_hd_planar_shadow.h"
 +#include <cstdint>
 +namespace RT64 { namespace HD {
 +inline bool stageShadowOwner(unsigned owner){return owner==0||owner==6||owner==8;}
-+template<size_t N> inline uint32_t stageShadowShapeHash(const std::vector<std::array<ShadowPoint,N>>& shapes,uint32_t hash=2166136261u){
-+    for(const auto& shape:shapes)for(const auto& point:shape)for(unsigned axis=0;axis<2;++axis){hash^=uint32_t(int32_t(std::lround(point[axis]*16.f)));hash*=16777619u;}
-+    return hash;
++template<size_t N> inline uint32_t stageShadowShapeHash(const std::vector<std::array<ShadowPoint,N>>& shapes,uint32_t seed=2166136261u){
++    // Native draw order changes with the camera. The same set of polygons
++    // must retain its signature, including reversed edge/triangle winding.
++    uint32_t sum=0,mixed=0;
++    for(const auto& shape:shapes){std::array<std::array<int32_t,2>,N> points{};
++        for(size_t i=0;i<N;++i)for(unsigned axis=0;axis<2;++axis)points[i][axis]=int32_t(std::lround(shape[i][axis]*16.f));
++        std::sort(points.begin(),points.end());uint32_t hash=2166136261u;
++        for(const auto& point:points)for(int32_t value:point){hash^=uint32_t(value);hash*=16777619u;}
++        sum+=hash;mixed^=(hash<<13)|(hash>>19);
++    }
++    return ((seed^sum)*16777619u)^mixed^uint32_t(shapes.size());
 +}
 +// The intersection of a structural triangle with a receiver plane. Near-touching
 +// vertices tolerate small cracks in the original level mesh; coplanar triangles
@@ -1127,12 +1203,13 @@
          std::vector<Projection> projections;
 --- /dev/null
 +++ b/src/hle/rt64_hd_actor_shadows.h
-@@ -0,0 +1,116 @@
+@@ -0,0 +1,128 @@
 +#pragma once
 +#include "rt64_workload.h"
 +#include "common/rt64_hd_effects.h"
 +#include "common/rt64_hd_actor_scene.h"
 +#include "common/rt64_hd_planar_shadow.h"
++#include "common/rt64_hd_shadow_stability.h"
 +#include "common/rt64_hd_composition.h"
 +#include <map>
 +#include <limits>
@@ -1223,14 +1300,25 @@
 +            const bool interpolate=history.frame+2>=workload.submissionFrame&&history.p.size()==n*n;
 +            const unsigned first=d.vertexCount();
 +            for(unsigned yy=0;yy<n;++yy)for(unsigned xx=0;xx<n;++xx){const unsigned index=yy*n+xx;float px=minX+xx*dx,py=minY+yy*dy,pz=planeHeight(px,py);
-+                for(const auto* floor:nearby){const auto z=shadowReceiverHeight(floor->p,px,py);if(z&&std::abs(*z-pz)<.035f){receives[index]=true;break;}}
++                for(const auto* floor:nearby){const auto z=shadowReceiverHeight(floor->p,px,py);if(z&&std::abs(*z-pz)<.035f){receives[index]=true;pz=*z;break;}}
 +                hlslpp::float3 p=hlslpp::mul(hlslpp::float4(px,py,pz+.006f,1),toLocal).xyz;local.push_back(p);const auto velocity=interpolate?p-history.p[index]:hlslpp::float3(0,0,0);
 +                d.posFloats.insert(d.posFloats.end(),{float(p.x),float(p.y),float(p.z)});d.velFloats.insert(d.velFloats.end(),{float(velocity.x),float(velocity.y),float(velocity.z)});d.tcFloats.insert(d.tcFloats.end(),{0,0});d.tcVelFloats.insert(d.tcVelFloats.end(),{0,0});
 +                d.normColBytes.insert(d.normColBytes.end(),{0,0,0,uint8_t(std::clamp(mask[index]*opacity*255,0.0f,255.0f))});d.worldIndices.push_back(receiver->world);d.viewProjIndices.push_back(receiver->t);d.fogIndices.push_back(0);d.lightIndices.push_back(0);d.lightCounts.push_back(0);d.lookAtIndices.push_back(0);
 +                if(debugPositions){auto clip=hlslpp::mul(hlslpp::mul(hlslpp::float4(p,1),d.worldTransforms[receiver->world]),d.viewProjTransforms[receiver->t]);d.posTransformed.push_back(clip);const auto& vp=d.rspViewports[receiver->t];float w=std::abs(float(clip.w))<1e-6f?1e-6f:float(clip.w);d.posScreen.push_back(clip.xyz/hlslpp::float3(w,-w,w)*vp.scale+vp.translate);}else{d.posTransformed.emplace_back(0,0,0,1);d.posScreen.emplace_back(0,0,0);}
 +            }
 +            history.frame=workload.submissionFrame;history.p=std::move(local);std::vector<uint32_t> faces;
-+            for(unsigned yy=0;yy+1<n;++yy)for(unsigned xx=0;xx+1<n;++xx){unsigned a=yy*n+xx,b=a+1,c=a+n,e=c+1;if(!receives[a]||!receives[b]||!receives[c]||!receives[e]||std::max({mask[a],mask[b],mask[c],mask[e]})<.008f)continue;faces.insert(faces.end(),{first+a,first+b,first+c,first+c,first+b,first+e});}
++            std::vector<float> coverage(n*n);for(unsigned i=0;i<n*n;++i)coverage[i]=receives[i]?1.f:0.f;
++            std::vector<std::array<ShadowPoint,3>> receivers;
++            for(const auto* floor:nearby){bool coplanar=true;for(const auto& p:floor->p)coplanar=coplanar&&std::abs(planeHeight(p[0],p[1])-p[2])<.035f;if(coplanar){auto points=floor->p;for(auto& p:points)p[2]-=planeHeight(p[0],p[1]);receivers.push_back(points);}}
++            const auto footprint=clippedShadowFootprint(mask,coverage,receivers,n,minX,minY,dx,dy);
++            // New boundary vertices stay anchored to the receiver; unlike the
++            // moving interior grid they must not inherit the actor's velocity.
++            for(size_t i=n*n;i<footprint.points.size();++i){const auto& point=footprint.points[i];const float z=planeHeight(point[0],point[1])+point[2];const hlslpp::float3 p=hlslpp::mul(hlslpp::float4(point[0],point[1],z+.006f,1),toLocal).xyz;
++                d.posFloats.insert(d.posFloats.end(),{float(p.x),float(p.y),float(p.z)});d.velFloats.insert(d.velFloats.end(),{0,0,0});d.tcFloats.insert(d.tcFloats.end(),{0,0});d.tcVelFloats.insert(d.tcVelFloats.end(),{0,0});
++                const float sample=shadowGridSample(mask,n,minX,minY,dx,point,dy);d.normColBytes.insert(d.normColBytes.end(),{0,0,0,uint8_t(std::clamp(sample*opacity*255,0.f,255.f))});d.worldIndices.push_back(receiver->world);d.viewProjIndices.push_back(receiver->t);d.fogIndices.push_back(0);d.lightIndices.push_back(0);d.lightCounts.push_back(0);d.lookAtIndices.push_back(0);
++                if(debugPositions){auto clip=hlslpp::mul(hlslpp::mul(hlslpp::float4(p,1),d.worldTransforms[receiver->world]),d.viewProjTransforms[receiver->t]);d.posTransformed.push_back(clip);const auto& vp=d.rspViewports[receiver->t];const float w=std::abs(float(clip.w))<1e-6f?1e-6f:float(clip.w);d.posScreen.push_back(clip.xyz/hlslpp::float3(w,-w,w)*vp.scale+vp.translate);}else{d.posTransformed.emplace_back(0,0,0,1);d.posScreen.emplace_back(0,0,0);}
++            }
++            for(auto index:footprint.faces)faces.push_back(first+index);
 +            if(faces.empty())continue;
 +            pair.projections.resize(std::max<size_t>(pair.projections.size(),pair.projectionCount+1));auto& projection=pair.projections[pair.projectionCount++];projection.reset();projection.type=Projection::Type::Perspective;projection.transformsIndex=receiver->t;
 +            GameCall call{};call.callDesc=receiver->source;auto& desc=call.callDesc;desc.hdGenerated=true;desc.hdHiddenNative=false;desc.loadCount=0;desc.textureOn=0;desc.tileCount=0;desc.tileIndex=0;desc.triangleCount=unsigned(faces.size()/3);desc.minWorldMatrix=desc.maxWorldMatrix=receiver->world;
@@ -2297,25 +2385,29 @@
 +} }
 --- /dev/null
 +++ b/src/hle/rt64_hd_stage_shadows.h
-@@ -0,0 +1,104 @@
+@@ -0,0 +1,133 @@
 +#pragma once
 +#include "rt64_hd_actor_shadows.h"
 +#include "common/rt64_hd_stage_shadow.h"
++#include "common/rt64_hd_shadow_stability.h"
 +#include <set>
 +#include <tuple>
 +namespace RT64 { namespace HD {
 +inline void generateStageShadows(Workload& workload,bool debugPositions){
 + if(!stageShadows.load()||stageShadowStrength.load()<=0||!gameplay.load())return;
-+ struct CachedPatch {std::vector<float> mask,coverage;float updated=-10;unsigned signature=0;};
++ struct CachedPatch {std::vector<float> mask,coverage,previous;ShadowFootprint mesh;float updated=-10,lastSeen=-10,changed=-10,weight=0;unsigned signature=0;bool hasShadow=false;};
 + static thread_local std::map<std::array<int,10>,CachedPatch> patchCache;
-+ if(patchCache.size()>384)patchCache.clear();unsigned refreshed=0;const float frameTime=seconds();
++ struct PlaneAnchor {unsigned map,id;hlslpp::float3 normal;float plane,lastSeen;};
++ static thread_local std::vector<PlaneAnchor> anchors;static thread_local unsigned nextAnchor=1;
++ unsigned refreshed=0;const float frameTime=seconds();
++ for(auto it=patchCache.begin();it!=patchCache.end();)if(frameTime-it->second.lastSeen>5||(patchCache.size()>2048&&it->second.weight<.015f&&frameTime-it->second.lastSeen>.2f))it=patchCache.erase(it);else ++it;
 + const auto started=std::chrono::steady_clock::now();auto& d=workload.drawData;
-+ const unsigned quality=effectQuality.load(),n=quality==0?13:quality==1?21:29,budget=quality==0?4:quality==1?12:16,castBudget=quality==0?96:quality==1?256:512;
++ const unsigned quality=effectQuality.load(),updateBudget=quality==0?2:quality==1?4:6,n=quality==0?11:quality==1?17:23,budget=quality==0?8:quality==1?22:32,castBudget=quality==0?96:quality==1?256:512;
 + const float tileSize=6.f,spacing=tileSize/(n-1);const hlslpp::float3 light(.42f,.30f,-1.f);const ShadowPoint ray{.42f,.30f,-1.f};
 + std::map<unsigned,unsigned> ownerCounts,modeCounts;unsigned rejectedAlpha=0,rejectedMaterial=0;
 + unsigned cursor=unsigned(workload.drawRanges.faceIndices.first),emitted=0,eligible=0,wallPatches=0,floorPatches=0,contactEdges=0;
 + struct Surface {std::array<ShadowPoint,3> p;hlslpp::float3 normal,centre;float distance;uint16_t world,t;DrawCall source;bool caster;};
-+ struct Plane {hlslpp::float3 normal,u,v;float plane,nearest=1e20f;uint16_t world,t;DrawCall source;std::vector<std::array<ShadowPoint,3>> receivers,shadows;std::vector<std::array<ShadowPoint,2>> contacts;};
++ struct Plane {hlslpp::float3 normal,u,v;float plane,nearest=1e20f;uint16_t world,t;DrawCall source;uint32_t ownerKey=0,transformKey=0;std::vector<std::array<ShadowPoint,3>> receivers,shadows;std::vector<std::array<ShadowPoint,2>> contacts;};
 + for(unsigned fi=0;fi<workload.fbPairCount;++fi){auto& pair=workload.fbPairs[fi];const unsigned original=pair.projectionCount;unsigned insertion=0;std::vector<Surface> surfaces;std::map<uint64_t,hlslpp::float4x4> matrices,inverses;hlslpp::float3 eye(0,0,0);bool haveEye=false;unsigned sceneMap=0xffffffffu;
 +  for(unsigned pi=0;pi<original;++pi){const auto& projection=pair.projections[pi];const unsigned t=projection.transformsIndex;Camera camera{};bool have=false;
 +   if(pair.hdProjectionValid&&t==pair.hdProjectionIndex&&projection.type==Projection::Type::Perspective)for(const auto& entry:workload.physicalAddressTransformMap)if(entry.second==t&&readCamera(entry.first,camera)&&camera.playing){have=true;sceneMap=camera.map;break;}
@@ -2345,12 +2437,19 @@
 +  if(pair.hdStageShadowsGenerated)continue;pair.hdStageShadowsGenerated=true;if(!haveEye||surfaces.empty())continue;eligible+=unsigned(surfaces.size());
 +  std::stable_sort(surfaces.begin(),surfaces.end(),[](const Surface& a,const Surface& b){return a.distance<b.distance;});
 +  std::vector<Plane> planes;std::vector<const Surface*> casters;
++  if(anchors.size()>1024){for(auto it=anchors.begin();it!=anchors.end();){if(frameTime-it->lastSeen>10)it=anchors.erase(it);else ++it;}}
 +  for(const auto& surface:surfaces){if(surface.caster&&casters.size()<castBudget)casters.push_back(&surface);auto normal=surface.normal;if(float(hlslpp::dot(normal,light))>0)normal=-normal;const float denominator=float(hlslpp::dot(normal,light));if(denominator>-.12f)continue;const hlslpp::float3 p(surface.p[0][0],surface.p[0][1],surface.p[0][2]);const float distance=float(hlslpp::dot(normal,p));
-+   Plane* plane=nullptr;for(auto& candidate:planes)if(candidate.world==surface.world&&candidate.t==surface.t&&float(hlslpp::dot(candidate.normal,normal))>.9995f&&std::abs(candidate.plane-distance)<.03f){plane=&candidate;break;}
-+   if(!plane){if(planes.size()>=24)continue;Plane added;added.normal=normal;added.plane=distance;added.world=surface.world;added.t=surface.t;added.source=surface.source;const auto axis=std::abs(float(normal.z))>.8f?hlslpp::float3(0,1,0):hlslpp::float3(0,0,1);added.u=hlslpp::cross(axis,normal);added.u/=std::sqrt(float(hlslpp::dot(added.u,added.u)));added.v=hlslpp::cross(normal,added.u);planes.push_back(added);plane=&planes.back();}
-+   plane->nearest=std::min(plane->nearest,surface.distance);std::array<ShadowPoint,3> uv;for(unsigned k=0;k<3;++k){hlslpp::float3 point(surface.p[k][0],surface.p[k][1],surface.p[k][2]);uv[k]={float(hlslpp::dot(point,plane->u)),float(hlslpp::dot(point,plane->v)),0};}plane->receivers.push_back(uv);
++   unsigned anchorId=0;float anchorPlane=distance;hlslpp::float3 anchorNormal=normal;float best=.04f;
++   // A persistent world-plane anchor is independent of the order in which
++   // clipped models and their temporary matrix slots arrive this frame.
++   for(auto& anchor:anchors)if(anchor.map==sceneMap&&float(hlslpp::dot(anchor.normal,normal))>.9995f){float separation=std::abs(float(hlslpp::dot(anchor.normal,p))-anchor.plane);if(separation<.03f&&separation<best){best=separation;anchorId=anchor.id;anchorPlane=anchor.plane;anchorNormal=anchor.normal;}}
++   if(!anchorId){anchorId=nextAnchor++;anchors.push_back({sceneMap,anchorId,normal,distance,frameTime});}else for(auto& anchor:anchors)if(anchor.id==anchorId){anchor.lastSeen=frameTime;break;}
++   Plane* plane=nullptr;for(auto& candidate:planes)if(candidate.ownerKey==anchorId){plane=&candidate;break;}
++   if(!plane){if(planes.size()>=24)continue;Plane added;added.ownerKey=anchorId;added.normal=anchorNormal;added.plane=anchorPlane;added.world=surface.world;added.t=surface.t;added.source=surface.source;const auto axis=std::abs(float(anchorNormal.z))>.8f?hlslpp::float3(0,1,0):hlslpp::float3(0,0,1);added.u=hlslpp::cross(axis,anchorNormal);added.u/=std::sqrt(float(hlslpp::dot(added.u,added.u)));added.v=hlslpp::cross(anchorNormal,added.u);planes.push_back(added);plane=&planes.back();}
++   plane->nearest=std::min(plane->nearest,surface.distance);std::array<ShadowPoint,3> uv;for(unsigned k=0;k<3;++k){hlslpp::float3 point(surface.p[k][0],surface.p[k][1],surface.p[k][2]);uv[k]={float(hlslpp::dot(point,plane->u)),float(hlslpp::dot(point,plane->v)),float(hlslpp::dot(point,plane->normal))-plane->plane};}plane->receivers.push_back(uv);
 +  }
-+  struct Patch {unsigned plane;int x,y;float distance;};std::vector<Patch> patches;
++  struct Patch {unsigned plane;int x,y;float distance,priority;std::array<int,10> key;};std::vector<Patch> patches;
++  const auto patchKey=[&](const Plane& plane,int x,int y){return std::array<int,10>{int(sceneMap),int(plane.ownerKey),0,0,0,x,y,int(n),0,0};};
 +  for(unsigned index=0;index<planes.size();++index){auto& plane=planes[index];std::set<std::pair<int,int>> cells;const ShadowPoint normal{float(plane.normal.x),float(plane.normal.y),float(plane.normal.z)};
 +   // Contact shading is independent of the light direction: cliffs and walls
 +   // darken their junction with the ground even when a directional projection
@@ -2370,14 +2469,23 @@
 +    int x0=int(std::floor(std::min({uv[0][0],uv[1][0],uv[2][0]})/tileSize)),x1=int(std::floor(std::max({uv[0][0],uv[1][0],uv[2][0]})/tileSize));int y0=int(std::floor(std::min({uv[0][1],uv[1][1],uv[2][1]})/tileSize)),y1=int(std::floor(std::max({uv[0][1],uv[1][1],uv[2][1]})/tileSize));if(x1-x0>4||y1-y0>4)continue;
 +    for(int y=y0;y<=y1;++y)for(int x=x0;x<=x1;++x)cells.emplace(x,y);
 +   }
-+   for(auto [x,y]:cells){auto centre=plane.normal*plane.plane+plane.u*((x+.5f)*tileSize)+plane.v*((y+.5f)*tileSize);auto delta=centre-eye;const float distance=std::sqrt(float(hlslpp::dot(delta,delta)));if(distance<38)patches.push_back({index,x,y,distance});}
++   for(auto [x,y]:cells){auto centre=plane.normal*plane.plane+plane.u*((x+.5f)*tileSize)+plane.v*((y+.5f)*tileSize);auto delta=centre-eye;const float distance=std::sqrt(float(hlslpp::dot(delta,delta)));if(distance<38){const auto key=patchKey(plane,x,y);auto old=patchCache.find(key);const bool retained=old!=patchCache.end()&&old->second.weight>.1f&&frameTime-old->second.lastSeen<.2f;patches.push_back({index,x,y,distance,distance-(retained?.75f:0.f),key});}}
 +  }
-+  std::stable_sort(patches.begin(),patches.end(),[](const Patch& a,const Patch& b){return a.distance<b.distance;});
++  std::stable_sort(patches.begin(),patches.end(),[](const Patch& a,const Patch& b){return a.priority==b.priority?a.key<b.key:a.priority<b.priority;});
 +  d.worldTransforms.push_back(hlslpp::float4x4::identity());d.worldTransformGroups.push_back(0);d.worldTransformPhysicalAddresses.push_back(0);d.worldTransformSegmentedAddresses.push_back(0);d.worldTransformVertexIndices.push_back(d.vertexCount());
-+  for(const auto& patch:patches){if(emitted>=budget)break;auto& plane=planes[patch.plane];const float minU=patch.x*tileSize,minV=patch.y*tileSize;const std::array<int,10> cacheKey{int(sceneMap),int(std::lround(float(plane.normal.x)*1000)),int(std::lround(float(plane.normal.y)*1000)),int(std::lround(float(plane.normal.z)*1000)),int(std::lround(plane.plane*100)),patch.x,patch.y,int(n),int(plane.world),int(plane.t)};
-+   auto& cached=patchCache[cacheKey];const unsigned signature=stageShadowShapeHash(plane.shadows,stageShadowShapeHash(plane.contacts,stageShadowShapeHash(plane.receivers)))+(actorShadowSoftness.load()>.65f?1:0);
-+   if(cached.mask.empty()||cached.signature!=signature||(frameTime-cached.updated>1.f&&refreshed<1)){
-+   cached.mask=planarShadowMask(plane.shadows,n,minU,minV,spacing,spacing,actorShadowSoftness.load()>.65f?2:1);cached.coverage=planarShadowMask(plane.receivers,n,minU,minV,spacing,spacing,0);
++  unsigned selectedPatches=0,fadingPatches=0;
++  for(const auto& patch:patches){bool selected=selectedPatches<budget;auto found=patchCache.find(patch.key);
++   if(!selected&&(found==patchCache.end()||found->second.weight<.015f))continue;
++   if(found==patchCache.end()&&refreshed>=updateBudget)continue;
++   auto& plane=planes[patch.plane];const float minU=patch.x*tileSize,minV=patch.y*tileSize;auto& cached=patchCache[patch.key];
++   const unsigned signature=stageShadowShapeHash(plane.shadows,stageShadowShapeHash(plane.contacts,stageShadowShapeHash(plane.receivers)))+(actorShadowSoftness.load()>.65f?1:0);
++   if(cached.mask.empty()&&refreshed>=updateBudget){patchCache.erase(patch.key);continue;}
++   const bool dirty=cached.mask.empty()||cached.signature!=signature||frameTime-cached.updated>1.f;
++   if(selected&&dirty&&(cached.mask.empty()||frameTime-cached.updated>.15f)&&refreshed<updateBudget){
++   const float previousBlend=shadowTransition(frameTime-cached.changed);std::vector<float> previous(n*n,0);
++   for(unsigned i=0;i<n*n&&i<cached.mask.size();++i){float old=i<cached.previous.size()?cached.previous[i]:0;previous[i]=old+(cached.mask[i]-old)*previousBlend;}
++   cached.previous=std::move(previous);cached.changed=frameTime;
++   cached.mask=seamlessShadowMask(plane.shadows,n,minU,minV,spacing,actorShadowSoftness.load()>.65f?2:1);cached.coverage=planarShadowMask(plane.receivers,n,minU,minV,spacing,spacing,0);
 +   auto& mask=cached.mask;
 +   for(const auto& edge:plane.contacts){
 +    if(std::max(edge[0][0],edge[1][0])+.85f<minU||std::min(edge[0][0],edge[1][0])-.85f>minU+tileSize||std::max(edge[0][1],edge[1][1])+.85f<minV||std::min(edge[0][1],edge[1][1])-.85f>minV+tileSize)continue;
@@ -2385,13 +2493,22 @@
 +    const int y0=std::clamp(int(std::floor((std::min(edge[0][1],edge[1][1])-.85f-minV)/spacing)),0,int(n)-1),y1=std::clamp(int(std::ceil((std::max(edge[0][1],edge[1][1])+.85f-minV)/spacing)),0,int(n)-1);
 +    for(int y=y0;y<=y1;++y)for(int x=x0;x<=x1;++x){const unsigned index=y*n+x;mask[index]=std::max(mask[index],stageContactCoverage(minU+x*spacing,minV+y*spacing,edge));}
 +   }
++   cached.hasShadow=std::any_of(mask.begin(),mask.end(),[](float value){return value>.008f;});
++   auto footprintMask=mask;for(unsigned i=0;i<n*n;++i)footprintMask[i]=std::max(footprintMask[i],cached.previous[i]);
++   cached.mesh=clippedShadowFootprint(footprintMask,cached.coverage,plane.receivers,n,minU,minV,spacing);
 +   cached.signature=signature;cached.updated=frameTime;++refreshed;}
-+   const auto& mask=cached.mask;const auto& coverage=cached.coverage;
-+   std::vector<uint32_t> faces;const unsigned first=d.vertexCount();
-+   for(unsigned y=0;y+1<n;++y)for(unsigned x=0;x+1<n;++x){unsigned a=y*n+x,b=a+1,c=a+n,e=c+1;for(auto tri:std::array<std::array<unsigned,3>,2>{{{a,b,c},{c,b,e}}})if(coverage[tri[0]]>.5f&&coverage[tri[1]]>.5f&&coverage[tri[2]]>.5f&&std::max({mask[tri[0]],mask[tri[1]],mask[tri[2]]})>.008f)for(unsigned v:tri)faces.push_back(first+v);}
++   if(cached.mesh.faces.empty())continue;selected=selected&&cached.hasShadow;
++   if(selected)++selectedPatches;else if(fadingPatches++>=budget)continue;
++   float elapsed=cached.lastSeen<0?1.f/30.f:std::clamp(frameTime-cached.lastSeen,0.f,.05f);
++   if(frameTime-cached.lastSeen>.2f)cached.weight=0;
++   cached.weight+=((selected?1.f:0.f)-cached.weight)*(1-std::exp(-elapsed*12.f));cached.lastSeen=frameTime;
++   if(cached.weight<.015f)continue;const float maskBlend=shadowTransition(frameTime-cached.changed);
++   std::vector<uint32_t> faces;const unsigned first=d.vertexCount();faces.reserve(cached.mesh.faces.size());for(auto index:cached.mesh.faces)faces.push_back(first+index);
 +   if(faces.empty())continue;const uint64_t key=(uint64_t(plane.t)<<32)|plane.world;if(!inverses.count(key))inverses.emplace(key,hlslpp::inverse(matrices.at(key)));const auto& toLocal=inverses.at(key);const auto bias=float(hlslpp::dot(plane.normal,eye-plane.normal*plane.plane))>=0?plane.normal:-plane.normal;
-+   for(unsigned y=0;y<n;++y)for(unsigned x=0;x<n;++x){const unsigned index=y*n+x;auto position=plane.normal*plane.plane+plane.u*(minU+x*spacing)+plane.v*(minV+y*spacing);auto delta=position-eye;const float distance=std::sqrt(float(hlslpp::dot(delta,delta))),opacity=stageShadowStrength.load()*std::clamp((38-distance)/12,0.f,1.f);position+=bias*.006f;const hlslpp::float3 p=hlslpp::mul(hlslpp::float4(position,1),toLocal).xyz;
-+    d.posFloats.insert(d.posFloats.end(),{float(p.x),float(p.y),float(p.z)});d.velFloats.insert(d.velFloats.end(),{0,0,0});d.tcFloats.insert(d.tcFloats.end(),{0,0});d.tcVelFloats.insert(d.tcVelFloats.end(),{0,0});d.normColBytes.insert(d.normColBytes.end(),{0,0,0,uint8_t(std::clamp(mask[index]*opacity*255,0.f,255.f))});d.worldIndices.push_back(plane.world);d.viewProjIndices.push_back(plane.t);d.fogIndices.push_back(0);d.lightIndices.push_back(0);d.lightCounts.push_back(0);d.lookAtIndices.push_back(0);
++   std::vector<const std::array<ShadowPoint,3>*> nearbyReceivers;
++   for(const auto& receiver:plane.receivers){float loX=std::min({receiver[0][0],receiver[1][0],receiver[2][0]}),hiX=std::max({receiver[0][0],receiver[1][0],receiver[2][0]}),loY=std::min({receiver[0][1],receiver[1][1],receiver[2][1]}),hiY=std::max({receiver[0][1],receiver[1][1],receiver[2][1]});if(hiX>=minU-.001f&&loX<=minU+tileSize+.001f&&hiY>=minV-.001f&&loY<=minV+tileSize+.001f)nearbyReceivers.push_back(&receiver);}
++   for(const auto& point:cached.mesh.points){const float old=shadowGridSample(cached.previous,n,minU,minV,spacing,point),target=shadowGridSample(cached.mask,n,minU,minV,spacing,point),sample=old+(target-old)*maskBlend;float height=point[2];for(const auto* receiver:nearbyReceivers){auto current=shadowReceiverHeight(*receiver,point[0],point[1]);if(current){height=*current;break;}}auto position=plane.normal*(plane.plane+height)+plane.u*point[0]+plane.v*point[1];auto delta=position-eye;const float distance=std::sqrt(float(hlslpp::dot(delta,delta))),opacity=stageShadowStrength.load()*cached.weight*std::clamp((38-distance)/12,0.f,1.f);position+=bias*.006f;const hlslpp::float3 p=hlslpp::mul(hlslpp::float4(position,1),toLocal).xyz;
++    d.posFloats.insert(d.posFloats.end(),{float(p.x),float(p.y),float(p.z)});d.velFloats.insert(d.velFloats.end(),{0,0,0});d.tcFloats.insert(d.tcFloats.end(),{0,0});d.tcVelFloats.insert(d.tcVelFloats.end(),{0,0});d.normColBytes.insert(d.normColBytes.end(),{0,0,0,uint8_t(std::clamp(sample*opacity*255,0.f,255.f))});d.worldIndices.push_back(plane.world);d.viewProjIndices.push_back(plane.t);d.fogIndices.push_back(0);d.lightIndices.push_back(0);d.lightCounts.push_back(0);d.lookAtIndices.push_back(0);
 +    if(debugPositions){auto clip=hlslpp::mul(hlslpp::mul(hlslpp::float4(p,1),d.worldTransforms[plane.world]),d.viewProjTransforms[plane.t]);d.posTransformed.push_back(clip);const auto& vp=d.rspViewports[plane.t];float w=std::abs(float(clip.w))<1e-6f?1e-6f:float(clip.w);d.posScreen.push_back(clip.xyz/hlslpp::float3(w,-w,w)*vp.scale+vp.translate);}else{d.posTransformed.emplace_back(0,0,0,1);d.posScreen.emplace_back(0,0,0);}
 +   }
 +   pair.projections.resize(std::max<size_t>(pair.projections.size(),pair.projectionCount+1));auto& projection=pair.projections[pair.projectionCount++];projection.reset();projection.type=Projection::Type::Perspective;projection.transformsIndex=plane.t;GameCall call{};call.callDesc=plane.source;auto& desc=call.callDesc;desc.hdGenerated=true;desc.hdHiddenNative=false;desc.loadCount=0;desc.textureOn=0;desc.tileCount=0;desc.tileIndex=0;desc.triangleCount=unsigned(faces.size()/3);desc.minWorldMatrix=desc.maxWorldMatrix=plane.world;desc.colorCombiner.L=0x00ffffff;desc.colorCombiner.H=0xfffe793c;desc.otherMode.H=G_CYC_1CYCLE|G_TP_PERSP|G_CD_DISABLE|G_AD_DISABLE;desc.otherMode.L=Z_CMP|IM_RD|FORCE_BL|ZMODE_XLU|0x00500000U;desc.geometryMode=desc.shadingSmoothMask;desc.extendedFlags={};desc.extendedType=DrawExtendedType::None;call.meshDesc.faceIndicesStart=unsigned(d.faceIndices.size());d.faceIndices.insert(d.faceIndices.end(),faces.begin(),faces.end());projection.addGameCall(call);++pair.gameCallCount;++emitted;if(std::abs(float(plane.normal.z))<.6f)++wallPatches;else ++floorPatches;
@@ -2399,7 +2516,7 @@
 +  if(pair.projectionCount>original)placeTerrainLayer(pair,workload.spriteCommands,fi,insertion,original);
 + }
 + unsigned calls=0;for(unsigned fi=0;fi<workload.fbPairCount;++fi)for(unsigned pi=0;pi<workload.fbPairs[fi].projectionCount;++pi)for(unsigned ci=0;ci<workload.fbPairs[fi].projections[pi].gameCallCount;++ci)workload.fbPairs[fi].projections[pi].gameCalls[ci].callDesc.callIndex=calls++;workload.gameCallCount=calls;
-+ static float last=-10;const float now=seconds();if(std::getenv("CV64_HD_DIAGNOSTICS")&&now-last>2){fprintf(stderr,"HD stage shadows: %u patches (%u wall, %u floor), %u structural triangles, %u contact edges, %.3fms CPU\n",emitted,wallPatches,floorPatches,eligible,contactEdges,std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-started).count());last=now;if(std::getenv("CV64_HD_STAGE_RESEARCH")){fprintf(stderr,"HD stage inputs: alpha=%u material=%u owners",rejectedAlpha,rejectedMaterial);for(auto [id,count]:ownerCounts)fprintf(stderr," %x:%u",id,count);fprintf(stderr," modes");for(auto [id,count]:modeCounts)fprintf(stderr," %x:%u",id,count);fprintf(stderr,"\n");}}
++ static float last=-10;const float now=seconds();if(std::getenv("CV64_HD_DIAGNOSTICS")&&now-last>2){fprintf(stderr,"HD stage shadows: %u patches (%u wall, %u floor), %u structural triangles, %u contact edges, %.3fms CPU, %u mask updates, %zu cached\n",emitted,wallPatches,floorPatches,eligible,contactEdges,std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-started).count(),refreshed,patchCache.size());last=now;if(std::getenv("CV64_HD_STAGE_RESEARCH")){fprintf(stderr,"HD stage inputs: alpha=%u material=%u owners",rejectedAlpha,rejectedMaterial);for(auto [id,count]:ownerCounts)fprintf(stderr," %x:%u",id,count);fprintf(stderr," modes");for(auto [id,count]:modeCounts)fprintf(stderr," %x:%u",id,count);fprintf(stderr,"\n");}}
 +}
 +} }
 --- a/src/hle/rt64_present.h

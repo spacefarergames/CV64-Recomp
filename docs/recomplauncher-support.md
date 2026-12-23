@@ -1,6 +1,6 @@
 # RecompLauncher integration
 
-Profile: [`recomplauncher.json`](../recomplauncher.json). Repository: [spacefarergames/CV64-Recomp](https://github.com/spacefarergames/CV64-Recomp). Windows player release: [v2.0.1](https://github.com/spacefarergames/CV64-Recomp/releases/tag/v2.0.1).
+Profile: [`recomplauncher.json`](../recomplauncher.json). Repository: [spacefarergames/CV64-Recomp](https://github.com/spacefarergames/CV64-Recomp). Windows player release: [v2.0.2](https://github.com/spacefarergames/CV64-Recomp/releases/tag/v2.0.2).
 
 ## Installation and updates
 
@@ -10,13 +10,13 @@ Easy Setup invokes `--prepare --game=PATH`, validates the supported USA 1.0 game
 
 `RECOMPLAUNCHER_DATA` takes precedence over portable.txt. Managed saves use data/saves; settings and the cached ROM use data; mods use data/mods; renderer cache uses data/cache/rt64; live texture generation uses data/cache/hd; logs use data/logs. Installation assets are read-only at runtime. The bundled baseline archive loads directly, with generated and explicit user replacements following it. No old standalone data is silently moved. Back up existing standalone saves before copying them into a new managed installation.
 
-The profile includes 39 settings, graphics API selection and folder actions. Launcher defaults select 60 Hz interpolation and Balanced effects with background upscaling; gameplay timing remains native. Big Picture requests fullscreen. The game contains no independent updater. Standalone no-argument launches retain their launcher and existing data path.
+The profile includes 40 settings, graphics API selection and folder actions. Launcher defaults select 60 Hz interpolation and Balanced effects with background upscaling; gameplay timing remains native. Big Picture requests fullscreen. The game contains no independent updater. Standalone no-argument launches retain their launcher and existing data path.
 
 ## Verification
 
 The profile is checked against the current published JSON schema. Headless tests cover three ROM byte orders, ZIP imports, Unicode paths, repeat setup without the original file, incorrect inputs, interrupted setup recovery and traversal-safe ZIP handling. Worker tests cover baseline archive deduplication, explicit managed settings paths and retention of material classifications.
 
-Native managed-startup and packaging results are recorded with the release validation. The audited 2.0 texture archive is the baseline; 2.0.1 repairs the scarf RGB while preserving all 15,677 entries. This does not imply exhaustive scene, hardware or controller coverage.
+Native managed-startup and packaging results are recorded with the release validation. The audited 2.0 texture archive is the baseline; 2.0.1 repairs the scarf RGB while preserving its original entries; 2.0.2 bundles the complete 16,692-entry pack. This does not imply exhaustive scene, hardware or controller coverage.
 
 ## Scope and remaining standards
 

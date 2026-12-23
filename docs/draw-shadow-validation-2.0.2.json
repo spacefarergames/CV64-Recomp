@@ -1,0 +1,33 @@
+{
+  "state": "passed",
+  "phases": {
+    "extended": {
+      "maps": [
+        0,
+        2,
+        3,
+        6
+      ],
+      "exit_code": 0,
+      "max_anchor_drift": 0.0,
+      "max_shadow_patches": 19,
+      "mask_updates_min": 0,
+      "mask_updates_max": 4,
+      "native_visibility_extension": true,
+      "clip_and_fog_parameters": "untouched by hook; comparison register restored before native math"
+    },
+    "native": {
+      "maps": [
+        0
+      ],
+      "exit_code": 0,
+      "max_anchor_drift": 0.0,
+      "max_shadow_patches": 20,
+      "mask_updates_min": 4,
+      "mask_updates_max": 4,
+      "native_visibility_extension": false,
+      "clip_and_fog_parameters": "untouched by hook; comparison register restored before native math"
+    }
+  },
+  "note": "Sampled scene/camera correctness checks; not an isolated performance benchmark. Castle Wall camera fixture can leave loaded geometry; not a full traversal."
+}

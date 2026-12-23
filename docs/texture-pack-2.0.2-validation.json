@@ -1,0 +1,13 @@
+{
+  "state": "passed",
+  "version": "2.0.2",
+  "texture_count": 16692,
+  "added_since_2.0.1": 1015,
+  "archive_bytes": 1008183955,
+  "sha256": "537b9d61b04502c0ec92d1d13f48ef8b157c9f5b6ebef5740c395e7772edae25",
+  "archive_crc": "passed",
+  "compression": "Deflate, per-entry streaming",
+  "complete_frozen_manifest": true,
+  "material_profile_covers_every_texture": true,
+  "scarf_repair_preserved": true
+}

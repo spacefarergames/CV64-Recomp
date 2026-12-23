@@ -949,6 +949,29 @@
       "defaults": {
         "bgm_volume": "100"
       }
+    },
+    {
+      "id": "hd_draw_distance",
+      "label": "Extended Draw Distance",
+      "group": "World",
+      "in": "graphics",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "hd_draw_distance": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "hd_draw_distance": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "hd_draw_distance": "true"
+      }
     }
   ],
   "saves": [

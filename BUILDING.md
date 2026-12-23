@@ -165,3 +165,7 @@ Build normally with `CV64_EMBED_ROM` empty for a public ROM-import executable. F
 The HD runtime patches are applied automatically during CMake configure and game-code generation. Conflicting local dependency changes are reported and preserved. The generation script normalizes IDO input line endings after a Windows checkout; the CV64 toolchain patch also quotes assembler include paths containing spaces.
 
 Run the texture/alpha/material tests with `python -m unittest discover -s tools -p test_hd_textures.py`. Native component tests live beside the worker tests. The optional `RT64_FRAME_DUMP` diagnostics export application frames for checking composition and transitions; they are off during normal play.
+
+## Separate public player output
+
+Set `CV64_PLAYER_OUTPUT_DIRECTORY` to an absolute folder when building a distributable without replacing a running local game. Configure `CV64_EMBED_ROM` as empty for all public builds. The runtime assets and DLLs follow the selected output folder. `tools/package_hd_release.py` rejects executables containing the local ROM resource. Restore the output option to empty for subsequent normal local builds.

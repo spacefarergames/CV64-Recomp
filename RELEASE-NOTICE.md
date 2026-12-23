@@ -1,4 +1,4 @@
-# Castlevania 64 HD Recomp 2.0.1
+# Castlevania 64 HD Recomp 2.0.2
 
 This is a modified build of Castlevania 64: Recompiled based on the
 CV64Recomp project and its upstream projects.
@@ -16,7 +16,7 @@ The source code corresponding to this release is available from:
 
 https://github.com/spacefarergames/CV64-Recomp
 
-The Git tag for this release is `v2.0.1`.
+The Git tag for this release is `v2.0.2`.
 
 ## Licenses
 

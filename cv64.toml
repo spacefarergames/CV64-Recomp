@@ -141,3 +141,38 @@ text = """
     extern void cv64_modern_camera_before_collision(uint8_t*, recomp_context*);
     cv64_modern_camera_before_collision(rdram, ctx);
 """
+
+# Extend only the two model visibility comparisons. Restore f28 immediately
+# afterward so native frustum math, projection and fog remain unchanged.
+
+[[patches.hook]]
+func = "func_80006D24_7924"
+before_vram = 0x80007130
+text = """
+    extern void cv64_hd_extend_visibility(uint8_t*, recomp_context*);
+    cv64_hd_extend_visibility(rdram, ctx);
+"""
+
+[[patches.hook]]
+func = "func_80006D24_7924"
+before_vram = 0x80007134
+text = """
+    extern void cv64_hd_restore_visibility(uint8_t*, recomp_context*);
+    cv64_hd_restore_visibility(rdram, ctx);
+"""
+
+[[patches.hook]]
+func = "func_80006D24_7924"
+before_vram = 0x80007250
+text = """
+    extern void cv64_hd_extend_visibility(uint8_t*, recomp_context*);
+    cv64_hd_extend_visibility(rdram, ctx);
+"""
+
+[[patches.hook]]
+func = "func_80006D24_7924"
+before_vram = 0x80007254
+text = """
+    extern void cv64_hd_restore_visibility(uint8_t*, recomp_context*);
+    cv64_hd_restore_visibility(rdram, ctx);
+"""

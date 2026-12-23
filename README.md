@@ -1,7 +1,7 @@
 <p align="center"><img src="assets/castlevania-logo.png" width="560" alt="Castlevania 64"></p>
-<h1 align="center">Castlevania 64 HD Recomp | 2.0.1</h1>
+<h1 align="center">Castlevania 64 HD Recomp | 2.0.2</h1>
 <p align="center"><b>SPACEFARER RETRO REMASTERS</b><br>A native PC recompilation. A detailed HD presentation. The original adventure.</p>
-<p align="center"><a href="https://github.com/spacefarergames/CV64-Recomp/releases/latest"><b>DOWNLOAD FOR WINDOWS x64</b></a> | <a href="#gallery">Screenshots</a> | <a href="docs/CHANGELOG-2.0.1.md">What's new</a> | <a href="BUILDING.md">Build from source</a></p>
+<p align="center"><a href="https://github.com/spacefarergames/CV64-Recomp/releases/latest"><b>DOWNLOAD FOR WINDOWS x64</b></a> | <a href="#gallery">Screenshots</a> | <a href="docs/CHANGELOG-2.0.2.md">What's new</a> | <a href="BUILDING.md">Build from source</a></p>
 
 <p align="center"><a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a></p>
 
@@ -11,9 +11,23 @@
 
 This is an unofficial fan project, unaffiliated with Konami. Supply your own compatible game ROM; no ROM is included.
 
+## New in 2.0.2
+
+The complete **16,692-entry HD pack is included**, adding **1,015 textures** to 2.0.1 while preserving Reinhardt's scarf repair. The launcher heading now follows the actual running version automatically.
+
+Foliage uses a profile reviewed against the full texture library: six additional grass/shrub/ivy surfaces are approved, while 53 green stone, prop and UI false positives are excluded. Grass follows green portions of mixed grass/dirt textures; native palette and RGBA32 decoding improve its color and coverage. Background classification is bounded and existing material caches receive the updated defaults.
+
+**Extended Draw Distance** raises loaded-model visibility limits by up to 50% while retaining native fog and projection. Wall, floor and actor shadows now follow their receiving geometry more accurately, with seamless tile filtering and smoother transitions. Both features remain adjustable in Graphics.
+
+![Launcher displaying the actual 2.0.2 version](docs/images/2.0.2/launcher.jpg)
+
+<table><tr><td width="50%"><img src="docs/images/2.0.2/villa-foliage.jpg" alt="Grass follows green patches in the villa yard"><br><b>Villa yard</b> - grass follows the painted vegetation.</td><td><img src="docs/images/2.0.2/maze-foliage.jpg" alt="Maze foliage beside the stone entryway"><br><b>Maze entryway</b> - vegetation stays separate from the stone path.</td></tr></table>
+
+[Release notes](docs/CHANGELOG-2.0.2.md) | [Pack audit](docs/texture-pack-2.0.2-validation.json) | [Sampled scene checks](docs/quality-validation-2.0.2.json)
+
 ## Start playing
 
-1. Download **Castlevania64-HD-Recomp-2.0.1-Windows-x64.zip** from [Releases](https://github.com/spacefarergames/CV64-Recomp/releases/latest).
+1. Download **Castlevania64-HD-Recomp-2.0.2-Windows-x64.zip** from [Releases](https://github.com/spacefarergames/CV64-Recomp/releases/latest).
 2. Extract the **whole ZIP** into a writable folder. Do not run the game from inside the archive.
 3. Run **Launch Castlevania 64 HD Recomp.cmd** or **CV64Recompiled.exe**.
 4. Import your own **Castlevania (USA), version 1.0** ROM when prompted. This is Castlevania 64, not Legacy of Darkness.
@@ -23,7 +37,7 @@ The bundled RTZ texture pack is enabled in the fresh portable configuration. Add
 
 **Supported original big-endian ROM SHA-1:** `989a28782ed6b0bc489a1bbbd7bec355d8f2707e`.
 
-**Upgrading:** extract 2.0.1 into a fresh folder. Do not merge the older implementation's executables, plugins or configuration into this native runtime. Preserve a backup of existing saves.
+**Upgrading:** extract 2.0.2 into a fresh folder. Do not merge the older implementation's executables, plugins or configuration into this native runtime. Preserve a backup of existing saves.
 
 ## An HD cast, with native animation
 
@@ -38,11 +52,11 @@ The bundled RTZ texture pack is enabled in the fresh portable configuration. Add
 
 Character replacements have independent **Graphics** switches. The original game controls movement, combat, timing and collision. HD clothing and replacement silhouettes remain approximations of the native rigs.
 
-## RecompLauncher support (2.0.1)
+## RecompLauncher support
 
-2.0.1 also restores Reinhardt's red scarf texture after an RGB-loss regression during resizing. The corrected 15,677-entry RTZ is bundled.
+The release retains Reinhardt's red scarf fix introduced in 2.0.1, together with the complete updated RTZ.
 
-The Windows download includes a RecompLauncher profile and the complete texture pack. Easy Setup imports your own USA 1.0 ROM once, then starts the game directly. Launcher-managed saves, settings, mods and background texture caches stay in its data folder across game updates. The launcher exposes 39 display, HD model, world, camera, texture and audio controls.
+The Windows download includes a RecompLauncher profile and the complete texture pack. Easy Setup imports your own USA 1.0 ROM once, then starts the game directly. Launcher-managed saves, settings, mods and background texture caches stay in its data folder across game updates. The launcher exposes 40 display, HD model, world, camera, texture and audio controls.
 
 The catalog listing is being prepared under [Spacefarer Games](https://recomplauncher.com/dev/spacefarergames); inclusion and moderation are separate from the released integration. [Integration details and validation](docs/recomplauncher-support.md). Standalone installation remains available and preserves its existing settings.
 
@@ -63,7 +77,7 @@ Closer in-game camera captures show the replacement textures, faces, clothing an
 
 | Feature | What it adds |
 | --- | --- |
-| **HD texture library** | **15,677 replacement entries**, including world textures and supported HUD, font and 2D assets |
+| **HD texture library** | **16,692 replacement entries**, including world textures and supported HUD, font and 2D assets |
 | **Live Upscayl Lite** | Asynchronous capture, bounded GPU batches and live updates; originals remain visible until replacements finish |
 | **Reactive vegetation** | Varied curved grass, player bending, surface-anchored leaves and bushier crossed-card tree canopies |
 | **Forest atmosphere** | Slow local motes, terrain-local ground mist and extended distant foliage in Forest of Silence |
@@ -73,7 +87,7 @@ Closer in-game camera captures show the replacement textures, faces, clothing an
 | **Water** | Animated ripples, restrained highlights and inexpensive Fresnel environment reflections; the intro retains its native mirrored view |
 | **Wet and stone surfaces** | Reviewed horizontal stone-floor sheen and patchy wet-ground highlights |
 
-The RTZ uses lossless Deflate compression and reads textures as needed. Its images were reduced to **70% of their previous width and height**, making the archive about **1.00 GB**, down from 1.92 GB. Character atlases retain their sizes and prepared compressed mip chains.
+The RTZ uses lossless Deflate compression and reads textures as needed. The pack retains the compact textures prepared at **70% of their previous width and height** for 2.0 and adds the latest completed captures. The complete archive is about **1.01 GB**. Character atlases retain their sizes and prepared compressed mip chains.
 
 ## Smoother presentation and useful controls
 

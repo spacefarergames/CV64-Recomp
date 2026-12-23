@@ -1,0 +1,62 @@
+{
+  "version": "2.0.2",
+  "state": "passed",
+  "texture_pack": {
+    "state": "passed",
+    "version": "2.0.2",
+    "texture_count": 16692,
+    "added_since_2.0.1": 1015,
+    "archive_bytes": 1008183955,
+    "sha256": "537b9d61b04502c0ec92d1d13f48ef8b157c9f5b6ebef5740c395e7772edae25",
+    "archive_crc": "passed",
+    "compression": "Deflate, per-entry streaming",
+    "complete_frozen_manifest": true,
+    "material_profile_covers_every_texture": true,
+    "scarf_repair_preserved": true
+  },
+  "public_executable": "compiled with no embedded ROM resource",
+  "ROM_setup_tests": 5,
+  "worker_tests": 43,
+  "native_palette_and_material_layer_tests": "passed",
+  "native_scene_fixtures": 8,
+  "camera_anchor_drift": 0,
+  "launcher_heading": "actual runtime version, visually verified",
+  "runtime": "Windows x64; Upscayl Lite only",
+  "managed_support": "40 settings and cached ROM setup; profile included",
+  "catalog_listing": "submission/moderation still pending",
+  "limits": "Native scene starts and camera movement sampled; not exhaustive gameplay or GPU coverage.",
+  "draw_distance_and_shadows": {
+    "state": "passed",
+    "phases": {
+      "extended": {
+        "maps": [
+          0,
+          2,
+          3,
+          6
+        ],
+        "exit_code": 0,
+        "max_anchor_drift": 0.0,
+        "max_shadow_patches": 19,
+        "mask_updates_min": 0,
+        "mask_updates_max": 4,
+        "native_visibility_extension": true,
+        "clip_and_fog_parameters": "untouched by hook; comparison register restored before native math"
+      },
+      "native": {
+        "maps": [
+          0
+        ],
+        "exit_code": 0,
+        "max_anchor_drift": 0.0,
+        "max_shadow_patches": 20,
+        "mask_updates_min": 4,
+        "mask_updates_max": 4,
+        "native_visibility_extension": false,
+        "clip_and_fog_parameters": "untouched by hook; comparison register restored before native math"
+      }
+    },
+    "note": "Sampled scene/camera correctness checks; not an isolated performance benchmark. Castle Wall camera fixture can leave loaded geometry; not a full traversal."
+  },
+  "shadow_boundary_and_draw_distance_unit_tests": "passed"
+}

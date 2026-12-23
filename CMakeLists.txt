@@ -151,6 +151,10 @@ add_custom_command(OUTPUT
 
 # Main executable
 add_executable(CV64Recompiled)
+set(CV64_PLAYER_OUTPUT_DIRECTORY "" CACHE PATH "Optional separate player output folder")
+if(CV64_PLAYER_OUTPUT_DIRECTORY)
+    set_target_properties(CV64Recompiled PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CV64_PLAYER_OUTPUT_DIRECTORY}")
+endif()
 
 set (SOURCES
     ${CMAKE_SOURCE_DIR}/src/main/launcher_animation.cpp
