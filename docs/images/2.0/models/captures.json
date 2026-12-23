@@ -1,0 +1,67 @@
+{
+  "carrie-side": {
+    "fixture": "gallery-carrie",
+    "frame": 116,
+    "type": "in-game camera capture"
+  },
+  "carrie-front": {
+    "fixture": "gallery-carrie",
+    "frame": 24,
+    "type": "in-game camera capture"
+  },
+  "carrie-action": {
+    "fixture": "gallery-carrie",
+    "frame": 106,
+    "type": "in-game camera capture"
+  },
+  "reinhardt-front": {
+    "fixture": "gallery-reinhardt",
+    "frame": 42,
+    "type": "in-game camera capture"
+  },
+  "reinhardt-side": {
+    "fixture": "gallery-reinhardt",
+    "frame": 111,
+    "type": "in-game camera capture"
+  },
+  "reinhardt-attack": {
+    "fixture": "gallery-reinhardt",
+    "frame": 117,
+    "type": "in-game camera capture"
+  },
+  "ape-front": {
+    "fixture": "ape-hd-first",
+    "frame": 38,
+    "type": "in-game camera capture"
+  },
+  "ape-attack": {
+    "fixture": "ape-hd-first",
+    "frame": 41,
+    "type": "in-game camera capture"
+  },
+  "malus-violin": {
+    "fixture": "malus-violin-final",
+    "frame": 147,
+    "type": "in-game camera capture"
+  },
+  "malus-face": {
+    "fixture": "malus-violin-final",
+    "frame": 140,
+    "type": "in-game camera capture"
+  },
+  "castle-intro": {
+    "fixture": "malus-violin-final",
+    "frame": 98,
+    "type": "in-game camera capture"
+  },
+  "skeleton-side": {
+    "fixture": "gallery-skeleton-combat",
+    "frame": 112,
+    "type": "in-game camera capture"
+  },
+  "skeleton-attack": {
+    "fixture": "gallery-skeleton-combat",
+    "frame": 124,
+    "type": "in-game camera capture"
+  }
+}
