@@ -50,8 +50,8 @@
     "type": "in-game camera capture"
   },
   "castle-intro": {
-    "fixture": "malus-violin-final",
-    "frame": 98,
+    "fixture": "intro-hd-full",
+    "frame": 80,
     "type": "in-game camera capture"
   },
   "skeleton-side": {
