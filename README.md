@@ -1,5 +1,5 @@
 <p align="center"><img src="assets/castlevania-logo.png" width="560" alt="Castlevania 64"></p>
-<h1 align="center">Castlevania 64 HD Recomp | 2.0.3</h1>
+<h1 align="center">Castlevania 64 HD Recomp | 2.0.2</h1>
 <p align="center"><b>SPACEFARER RETRO REMASTERS</b><br>A native PC recompilation. A detailed HD presentation. The original adventure.</p>
 <p align="center"><a href="https://github.com/spacefarergames/CV64-Recomp/releases/latest"><b>DOWNLOAD FOR WINDOWS x64</b></a> | <a href="#gallery">Screenshots</a> | <a href="docs/CHANGELOG-2.0.3.md">What's new</a> | <a href="BUILDING.md">Build from source</a></p>
 
@@ -11,7 +11,7 @@
 
 This is an unofficial fan project, unaffiliated with Konami. Supply your own compatible game ROM; no ROM is included.
 
-## New in 2.0.3
+## New in 2.0.3 (Pre-Release, Stable 2.0.2)
 
 **Atmospheric lighting, steadier shadows, and a complete 16,832-entry HD pack.** This release includes 140 additional completed replacements since 2.0.2, with no separate pack download needed.
 
