@@ -20,7 +20,7 @@ if ($GameDirectory) {
     Copy-Item -Path "$GameDirectory\*.dll" -Destination $Destination -Force
     $assetRoot = if (Test-Path -LiteralPath "$GameDirectory\assets") { $GameDirectory } else { "$PSScriptRoot\.." }
     Copy-Item -LiteralPath "$assetRoot\assets" -Destination $Destination -Recurse -Force
-    foreach ($file in @('recompcontrollerdb.txt', 'recomplauncher.json', 'COPYING')) {
+    foreach ($file in @('recompcontrollerdb.txt', 'recomplauncher.json', 'mods.default.json', 'COPYING')) {
         if (Test-Path -LiteralPath "$assetRoot\$file") { Copy-Item -LiteralPath "$assetRoot\$file" -Destination $Destination -Force }
     }
 }

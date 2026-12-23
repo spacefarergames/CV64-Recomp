@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import shutil
 import struct
+import re
 
 
 def resource_names(executable):
@@ -44,6 +45,7 @@ def main():
     parser.add_argument('--destination',type=Path,required=True)
     parser.add_argument('--texture-pack',type=Path)
     args=parser.parse_args();root=Path(__file__).resolve().parent.parent
+    version=re.search(r'version_string\s*=\s*"([^"]+)"',(root/'src/main/main.cpp').read_text(encoding='utf-8')).group(1)
     game=args.game_directory.resolve();dest=args.destination.resolve()
     if dest.exists() and any(dest.iterdir()):raise ValueError('Use a fresh release staging folder')
     names=resource_names(game/'CV64Recompiled.exe')
@@ -58,7 +60,7 @@ def main():
     if model_names!={'upscayl-lite-4x.bin','upscayl-lite-4x.param'}:
         raise ValueError('Only Upscayl Lite may be bundled')
     (dest/'tools').mkdir();shutil.copy2(root/'tools/hd_textures.py',dest/'tools/hd_textures.py')
-    for name in ['README.md','COPYING','RELEASE-NOTICE.md','THIRD_PARTY_NOTICES.md']:
+    for name in ['README.md','COPYING','RELEASE-NOTICE.md','THIRD_PARTY_NOTICES.md','recomplauncher.json','mods.default.json']:
         shutil.copy2(root/name,dest/name)
     shutil.copytree(root/'third_party_licenses',dest/'third_party_licenses')
     shutil.copytree(root/'docs',dest/'docs')
@@ -66,10 +68,16 @@ def main():
     for name in ['materials.json','material-overrides.json']:
         source=game/'hd'/name
         if source.exists():shutil.copy2(source,dest/'hd'/name)
-    if args.texture_pack:shutil.copy2(args.texture_pack,dest/'mods/Castlevania64-HD.rtz')
-    (dest/'mods.json').write_text(json.dumps({'enabled_mods':['Castlevania64-HD'],'mod_order':['Castlevania64-HD'],'latest_game_mode':''},indent=2))
+    texture_pack=args.texture_pack or game/'hd/Castlevania64-HD.rtz'
+    if not texture_pack.is_file():raise ValueError('Build the RTZ pack or provide --texture-pack before packaging')
+    shutil.copy2(texture_pack,dest/'mods/Castlevania64-HD.rtz')
+    # Runtime reads the bundled baseline automatically. Never ship player settings:
+    # a launcher update would otherwise replace their mod order/preferences.
     (dest/'Launch Castlevania 64 HD Recomp.cmd').write_text('@echo off\ncd /d "%~dp0"\nstart "" "%~dp0CV64Recompiled.exe" %*\n',encoding='ascii')
-    (dest/'release.json').write_text(json.dumps({'name':'Castlevania 64 HD Recomp','version':'2.0.0','source':'https://github.com/spacefarergames/CV64-Recomp/tree/v2.0.0','rom_included':False,'upscaler':'upscayl-lite-4x'},indent=2))
+    (dest/'release.json').write_text(json.dumps({'name':'Castlevania 64 HD Recomp','version':version,'source':'https://github.com/spacefarergames/CV64-Recomp/tree/v'+version,'rom_included':False,'upscaler':'upscayl-lite-4x'},indent=2))
+    manifest=json.loads((dest/'recomplauncher.json').read_text(encoding='utf-8'))
+    assert (dest/manifest['start']['program'][0]).is_file()
+    assert (dest/manifest['prepare']['program'][0]).is_file()
     forbidden=[p for p in dest.rglob('*') if p.is_file() and p.suffix.lower() in {'.z64','.n64','.v64','.rom','.eep','.sra','.fla','.mpk'}]
     if forbidden:raise ValueError('Unexpected game/save data in release')
     print('Clean player package staged:',dest)
