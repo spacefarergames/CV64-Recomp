@@ -720,6 +720,22 @@
       }
     },
     {
+      "id": "hd_light_shafts",
+      "label": "Atmospheric Light Shafts",
+      "group": "World",
+      "in": "graphics",
+      "slider": {
+        "key": "hd_light_shafts",
+        "min": 0,
+        "max": 100,
+        "step": 5,
+        "format": "%d"
+      },
+      "defaults": {
+        "hd_light_shafts": "40"
+      }
+    },
+    {
       "id": "hd_bloom",
       "label": "Bloom",
       "group": "World",

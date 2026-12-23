@@ -23,7 +23,7 @@
 DECLARE_FUNC(void, cv64_hd_input_context, u32 state,u32 frame,u32 buttons,u32 flags);
 DECLARE_FUNC(void, cv64_hd_actor_scene, Figure* figures, Object* objects, Mtx* matrices, void* output);
 DECLARE_FUNC(s32, cv64_hd_test_scene, s32 state, s32* output);
-DECLARE_FUNC(void, cv64_hd_camera, Mtx* view, Vec3f* player, int map);
+DECLARE_FUNC(void, cv64_hd_camera, Mtx* view, Vec3f* player, int map, int minutes);
 DECLARE_FUNC(void, cv64_hd_carrie_pose, Model* root, Figure* base, u32 character, void* output);
 _Static_assert(__builtin_offsetof(Model, position)==0x40, "Model position ABI");
 _Static_assert(__builtin_offsetof(Model, size)==0x58, "Model size ABI");
@@ -36,7 +36,7 @@ _Static_assert(__builtin_offsetof(Model, size)==0x58, "Model size ABI");
 #define gEXMatrixGroupDecomposedNormalVertTC(cmd, id, push, proj, vert, tc, edit) \
     gEXMatrixGroupDecomposed(cmd, id, push, proj, G_EX_COMPONENT_INTERPOLATE, G_EX_COMPONENT_INTERPOLATE, G_EX_COMPONENT_INTERPOLATE, G_EX_COMPONENT_INTERPOLATE, G_EX_COMPONENT_INTERPOLATE, vert, G_EX_COMPONENT_INTERPOLATE, G_EX_ORDER_LINEAR, edit, tc, G_EX_COMPONENT_AUTO)
 
-static int cv64_hd_gameplay_frame=0,cv64_hd_actor_frame=0,cv64_hd_menu_frame=0;
+static int cv64_hd_gameplay_frame=0,cv64_hd_actor_frame=0,cv64_hd_menu_frame=0,cv64_hd_textbox_frame=0;
 static s32 cv64_hd_scene_command[4];
 static u32 cv64_hd_test_wake_pending=0,cv64_hd_test_wake_time=0;
 static int cv64_hd_scene_pending=0;
@@ -117,7 +117,7 @@ static void cv64_hd_test_ape_tick(int state) {
     if(cv64_hd_test_ape_phase>3)cv64_hd_test_ape_phase=0;
 }
 RECOMP_PATCH void setup_frame() {
-    cv64_hd_gameplay_frame=0;
+    cv64_hd_gameplay_frame=0;cv64_hd_textbox_frame=0;
     for(unsigned i=0;i<OBJECT_ARRAY_MAX;++i)if((objects_array[i].header.ID&0xfff)==1){
         const int state=((GameStateMgr*)&objects_array[i])->current_game_state;
         cv64_hd_gameplay_frame=state==GAMESTATE_GAMEPLAY||state==GAMESTATE_TITLE_DEMO;
@@ -154,6 +154,12 @@ RECOMP_PATCH void setup_frame() {
     for(unsigned f=0;f<FIG_ARRAY_MAX;++f)cv64_hd_ui_owners[f]=0;
     for(unsigned o=0;o<OBJECT_ARRAY_MAX;++o){
         unsigned owner=objects_array[o].header.ID&0xfff;
+        if(owner==0x126){
+            GameplayMenuManager* manager=(GameplayMenuManager*)&objects_array[o];
+            u32 text=(u32)manager->common_textbox;
+            if(text>=0x80000000u&&text<0x81000000u&&!(text&3))
+                cv64_hd_textbox_frame=(manager->common_textbox->flags&MFDS_FLAG_OPEN_TEXTBOX)!=0;
+        }
         unsigned first=0,count=0;
         if(owner==0x127){first=1;count=1;} // MFDS model is figures[1].
         else if(owner==0x128)count=11;    // Independent dialogue lens parts.
@@ -166,7 +172,7 @@ RECOMP_PATCH void setup_frame() {
         }
     }
     cv64_hd_menu_frame=!cv64_hd_gameplay_frame||is_pause_menu_spawned();
-    if(!cv64_hd_gameplay_frame)cv64_hd_camera(NULL,NULL,-1);
+    if(!cv64_hd_gameplay_frame)cv64_hd_camera(NULL,NULL,-1,0);
     gDisplayListHead = &sys.graphic_buffers[sys.current_graphic_buffer].dlists;
 
     gEXEnable(gDisplayListHead++);
@@ -274,11 +280,11 @@ RECOMP_PATCH void func_80005684_6284(NewFigure* arg0) {
         if ((cv64_hd_gameplay_frame && (void*)arg0 == (void*)common_camera_game_view) || (cv64_hd_actor_frame && !cv64_hd_gameplay_frame && (arg0->header.type & FIG_TYPE_CAMERA_PERSPECTIVE))) {
             Player* player=cv64_hd_valid_player();
             if(player&&cv64_hd_gameplay_frame){
-                cv64_hd_camera(gFigureArrMtx[figure_idx].view,&player->model->position,sys.map);
+                cv64_hd_camera(gFigureArrMtx[figure_idx].view,&player->model->position,sys.map,(cv64_hd_menu_frame||cv64_hd_textbox_frame)?-(sys.SaveStruct_gameplay.hour*60+sys.SaveStruct_gameplay.minute+1):sys.SaveStruct_gameplay.hour*60+sys.SaveStruct_gameplay.minute);
                 cv64_hd_actor_scene(figures_array,objects_array,D_80387AE8,&cv64_hd_skeleton_info);
 
             }
-            else {cv64_hd_camera(NULL,NULL,-1);cv64_hd_actor_scene(figures_array,objects_array,D_80387AE8,&cv64_hd_skeleton_info);}
+            else {cv64_hd_camera(NULL,NULL,-1,0);cv64_hd_actor_scene(figures_array,objects_array,D_80387AE8,&cv64_hd_skeleton_info);}
                 for(unsigned i=0;i<cv64_hd_skeleton_info.count&&i<16&&gDisplayListHead-sys.graphic_buffers[sys.current_graphic_buffer].dlists<4500;++i){
                     unsigned index=cv64_hd_skeleton_info.indices[i];if(index>=FIG_ARRAY_MAX)continue;
                     u32 id=0xC6500000u|((u32)cv64_hd_skeleton_info.generation<<9)|index;

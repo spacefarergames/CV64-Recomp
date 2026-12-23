@@ -26,6 +26,7 @@ static void apply_hd_options() {
     auto& config = recompui::config::get_graphics_config();
     RT64::HD::extendedDrawDistance = std::get<bool>(config.get_option_value("hd_draw_distance"));
     RT64::HD::bloom = float(std::get<double>(config.get_option_value("hd_bloom"))) / 100.0f;
+    RT64::HD::lightShafts = float(std::get<double>(config.get_option_value("hd_light_shafts"))) / 100.0f;
     RT64::HD::lighting = float(std::get<double>(config.get_option_value("hd_lighting"))) / 100.0f;
     RT64::HD::shadows = float(std::get<double>(config.get_option_value("hd_shadows"))) / 100.0f;
     RT64::HD::capture = std::get<bool>(config.get_option_value("hd_capture"));
@@ -288,11 +289,12 @@ void banjo::init_config() {
     auto &graphics_config = recompui::config::create_graphics_tab();
     add_graphics_options(graphics_config);
     graphics_config.add_percent_number_option("hd_lighting", "Dynamic Lighting", "Stable world lighting with a soft player-following fill light, reconstructed from matching scene depth. Zero restores original lighting.", 30.0);
+    graphics_config.add_percent_number_option("hd_light_shafts", "Atmospheric Light Shafts", "Depth-occluded sun/moon beams in supported outdoor stages. Uses rasterized scene depth, follows the camera and native clock, and scales with HD Effects Quality. Zero disables. Off-screen occluders are unavailable.", 40.0);
     graphics_config.add_percent_number_option("hd_bloom", "Bloom", "Soft glow around bright pixels. Set to zero to disable.", 20.0);
     graphics_config.add_percent_number_option("hd_shadows", "Real-time Contact Shadows", "Depth-based shadows near visible surfaces. Screen-space shadows cannot include objects outside the view. Set to zero to disable.", 35.0);
     graphics_config.add_percent_number_option("hd_ao", "Ambient Occlusion", "Subtle creases and contact shading using existing depth samples. No additional full-screen pass. Zero disables AO.", 30.0);
     const std::vector<recomp::config::ConfigOptionEnumOption> effects = {{0,"Performance","Performance"},{1,"Balanced","Balanced"},{2,"High","High"}};
-    graphics_config.add_enum_option("hd_effect_quality", "HD Effects Quality", "Balanced reduces bloom and shadow sampling. Performance lowers GPU cost further. High uses more samples.", effects, uint32_t(1));
+    graphics_config.add_enum_option("hd_effect_quality", "HD Effects Quality", "Balanced reduces bloom, light-shaft and shadow sampling. Performance lowers GPU cost further. High uses more samples.", effects, uint32_t(1));
     graphics_config.add_bool_option("hd_leaves", "Procedural Leaves", "Add small animated leaf clusters to reviewed leafy side surfaces. Roots follow the native mesh transform.", true);
     graphics_config.add_percent_number_option("hd_leaf_density", "Leaf Density", "Amount of bounded procedural leaf detail on leafy side surfaces.", 35.0);
     graphics_config.add_percent_number_option("hd_forest_mist", "Forest Ground Mist", "Slow, soft terrain-anchored mist layers in the Forest of Silence. Depth tested and drawn before the HUD; bounded quality-dependent geometry. Zero disables.", 30.0);
@@ -330,7 +332,7 @@ void banjo::init_config() {
         {0, "AfterPlay", "After play"}, {1, "Background", "Background"}, {2, "Fast", "Fast"}
     };
     graphics_config.add_enum_option("hd_upscale_budget", "Upscayl GPU Budget", "Background uses small throttled batches so completed textures become visible during play. Fast finishes the queue sooner but competes more with rendering. After play saves GPU work until the game closes. Upscayl Lite is used in every mode.", budgets, uint32_t(1));
-    for (const auto* id : {"hd_draw_distance", "hd_stage_shadows", "hd_stage_shadow_strength", "hd_skeleton_ape", "hd_intro_castle", "hd_title_logo", "hd_malus", "hd_forest_mist", "hd_floor_reflections", "hd_wet_ground", "hd_skeletons", "hd_mouse_camera", "hd_dpad_camera", "hd_camera_speed", "hd_actor_shadows", "hd_actor_shadow_softness", "hd_actor_shadow_strength", "hd_trees", "hd_reinhardt", "hd_reinhardt_brightness", "hd_carrie", "hd_lighting", "hd_bloom", "hd_shadows", "hd_textures", "hd_capture", "hd_capture_2d", "hd_grass", "hd_grass_density", "hd_particles", "hd_particle_density", "hd_ao", "hd_effect_quality", "hd_leaves", "hd_leaf_density", "hd_water", "hd_water_strength", "hd_framebuffers"}) {
+    for (const auto* id : {"hd_light_shafts", "hd_draw_distance", "hd_stage_shadows", "hd_stage_shadow_strength", "hd_skeleton_ape", "hd_intro_castle", "hd_title_logo", "hd_malus", "hd_forest_mist", "hd_floor_reflections", "hd_wet_ground", "hd_skeletons", "hd_mouse_camera", "hd_dpad_camera", "hd_camera_speed", "hd_actor_shadows", "hd_actor_shadow_softness", "hd_actor_shadow_strength", "hd_trees", "hd_reinhardt", "hd_reinhardt_brightness", "hd_carrie", "hd_lighting", "hd_bloom", "hd_shadows", "hd_textures", "hd_capture", "hd_capture_2d", "hd_grass", "hd_grass_density", "hd_particles", "hd_particle_density", "hd_ao", "hd_effect_quality", "hd_leaves", "hd_leaf_density", "hd_water", "hd_water_strength", "hd_framebuffers"}) {
         graphics_config.add_option_change_callback(id, [](auto, auto, recomp::config::OptionChangeContext context) {
             if (context == recomp::config::OptionChangeContext::Permanent) apply_hd_options();
         });

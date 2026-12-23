@@ -282,6 +282,11 @@ extern "C" void cv64_hd_camera(uint8_t* rdram, recomp_context* ctx) {
     camera.view[15]=1;
     camera.player={std::bit_cast<float>(uint32_t(MEM_W(0,int32_t(player))))/unit,-std::bit_cast<float>(uint32_t(MEM_W(8,int32_t(player))))/unit,std::bit_cast<float>(uint32_t(MEM_W(4,int32_t(player))))/unit};
     camera.map=uint32_t(ctx->r6);
+    camera.minutes=float(int32_t(ctx->r7));
+    if(std::getenv("CV64_HD_DIAGNOSTICS")){
+        static thread_local bool paused=false;const bool now=camera.minutes<0;
+        if(now&&!paused)fprintf(stderr,"HD atmosphere: native menu/dialogue suppressed\n");paused=now;
+    }
     camera.playing=true;
     for(float v:camera.player)camera.playing=camera.playing&&std::isfinite(v);
     RT64::HD::publishCamera(address&0xffffff,camera);
