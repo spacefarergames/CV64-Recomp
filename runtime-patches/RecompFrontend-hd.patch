@@ -241,6 +241,18 @@
      recompui::open_choice_prompt(
          "Are you sure you want to quit?",
          "Any progress since your last save will be lost.",
+--- a/recompui/src/config/ui_config_tab_graphics.cpp
++++ b/recompui/src/config/ui_config_tab_graphics.cpp
+@@ -275,7 +275,8 @@
+                 );
+     
+                 config.on_json_parse_option(graphics::options::ds_option, [](const nlohmann::json& j) {
+-                    return j.get<uint32_t>();
++                    return j.is_number_unsigned() && j.get<uint32_t>() <= uint32_t(DownsamplingOption::X4)
++                        ? j.get<uint32_t>() : uint32_t(DownsamplingOption::Off);
+                 });
+     
+                 config.on_json_serialize_option(graphics::options::ds_option, [](const recomp::config::ConfigValueVariant& value) {
 --- a/recompui/src/elements/ui_element.h
 +++ b/recompui/src/elements/ui_element.h
 @@ -161,6 +161,7 @@
@@ -294,8 +306,11 @@
  
  #include "hle/rt64_application.h"
  #include "rt64_render_hooks.h"
-@@ -15,6 +20,15 @@
+@@ -13,8 +18,18 @@
+ #include "renderer.h"
+ #include "recompui/recompui.h"
  #include "recompui/config.h"
++#include "util/file.h"
  #include "concurrentqueue.h"
  
 +namespace RT64 {
@@ -310,7 +325,30 @@
  using namespace recompui;
  
  static RT64::UserConfiguration::Antialiasing device_max_msaa = RT64::UserConfiguration::Antialiasing::None;
-@@ -356,6 +370,7 @@
+@@ -269,6 +284,11 @@
+     // Set up the RT64 application configuration fields.
+     RT64::ApplicationConfiguration appConfig;
+     appConfig.useConfigurationFile = false;
++    if (const char* data = std::getenv("RECOMPLAUNCHER_DATA"); data && *data) {
++        appConfig.detectDataPath = false;
++        appConfig.dataPath = recompui::file::get_app_folder_path() / "cache" / "rt64";
++        std::filesystem::create_directories(appConfig.dataPath);
++    }
+ 
+     // Create the RT64 application.
+     app = std::make_unique<RT64::Application>(appCore, appConfig);
+@@ -314,7 +334,9 @@
+     }
+ 
+     // Set the application's fullscreen state.
+-    app->setFullScreen(cur_config.wm_option == ultramodern::renderer::WindowMode::Fullscreen);
++    const char* launcher_mode = std::getenv("RECOMPLAUNCHER_MODE");
++    const bool big_picture = std::getenv("RECOMPLAUNCHER_DATA") && launcher_mode && std::string_view(launcher_mode) == "bigpicture";
++    app->setFullScreen(cur_config.wm_option == ultramodern::renderer::WindowMode::Fullscreen || big_picture);
+ 
+     // Check if the selected device actually supports MSAA sample positions and MSAA for for the formats that will be used
+     // and downgrade the configuration accordingly.
+@@ -356,6 +378,7 @@
  }
  
  void renderer::RT64Context::update_screen() {
@@ -318,7 +356,7 @@
      check_refresh_rate_changes();
      app->updateScreen();
  }
-@@ -421,6 +436,91 @@
+@@ -421,6 +444,91 @@
  
  void renderer::RT64Context::check_texture_pack_actions() {
      bool packs_changed = false;
@@ -410,18 +448,30 @@
      TexturePackAction cur_action;
      while (texture_pack_action_queue.try_dequeue(cur_action)) {
          std::visit(overloaded{
-@@ -465,13 +565,24 @@
+@@ -465,13 +573,35 @@
  
          // Build the path list from the sorted mod list.
          std::vector<RT64::ReplacementDirectory> replacement_directories;
 -        replacement_directories.reserve(enabled_texture_packs.size());
-+        replacement_directories.reserve(enabled_texture_packs.size() + 1);
++        replacement_directories.reserve(enabled_texture_packs.size() + 2);
++        // The release's baseline remains read-only in the installation. Generated
++        // replacements and user mods live in the data directory and override it.
++        const auto bundled_pack = std::filesystem::absolute("mods/Castlevania64-HD.rtz");
++        const char* launcher_data = std::getenv("RECOMPLAUNCHER_DATA");
++        const bool managed_pack = launcher_data && *launcher_data;
++        if (managed_pack && wanted && std::filesystem::is_regular_file(bundled_pack)) {
++            replacement_directories.emplace_back(RT64::ReplacementDirectory(bundled_pack));
++        }
 +        // RT64 resolves later directories first. Explicit mods override generated HD.
 +        if (hd_available && RT64::HD::textures.load()) {
 +            replacement_directories.emplace_back(RT64::ReplacementDirectory(hd_root / "pack"));
 +        }
          for (const std::string &mod_id : sorted_texture_packs) {
-             replacement_directories.emplace_back(RT64::ReplacementDirectory(recomp::mods::get_mod_filename(mod_id)));
+-            replacement_directories.emplace_back(RT64::ReplacementDirectory(recomp::mods::get_mod_filename(mod_id)));
++            const auto mod_path = recomp::mods::get_mod_filename(mod_id);
++            std::error_code error;
++            if (managed_pack && std::filesystem::equivalent(mod_path, bundled_pack, error)) continue;
++            replacement_directories.emplace_back(RT64::ReplacementDirectory(mod_path));
          }
  
          if (!replacement_directories.empty()) {
@@ -437,3 +487,22 @@
          }
          else {
              app->textureCache->clearReplacementDirectories();
+--- a/recompui/src/util/file.cpp
++++ b/recompui/src/util/file.cpp
+@@ -59,6 +59,16 @@
+     }
+ 
+     std::filesystem::path file::get_app_folder_path() {
++        // A launcher's managed data directory takes precedence over portable mode.
++#if defined(_WIN32)
++        if (const wchar_t* data = _wgetenv(L"RECOMPLAUNCHER_DATA"); data && *data) {
++            return std::filesystem::absolute(std::filesystem::path(data));
++        }
++#else
++        if (const char* data = getenv("RECOMPLAUNCHER_DATA"); data && *data) {
++            return std::filesystem::absolute(std::filesystem::u8path(data));
++        }
++#endif
+         // directly check for portable.txt (windows and native linux binary)
+         if (std::filesystem::exists("portable.txt")) {
+             return std::filesystem::current_path();

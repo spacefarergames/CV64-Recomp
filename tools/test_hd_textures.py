@@ -120,6 +120,31 @@ class PipelineTests(unittest.TestCase):
             (output / source.name).write_bytes(png(width*4,height*4))
         return type("Result", (), {"returncode": 0})()
 
+    def test_bundled_texture_is_not_upscaled_again_but_missing_texture_is(self):
+        known='0123456789abcdef';missing='fedcba9876543210'
+        self.worker.baseline_hashes={known}
+        (self.worker.dump/(missing+'.v5.png')).write_bytes(png(2,3))
+        with patch('hd_textures.subprocess.run',side_effect=self.upscale):self.worker.scan(force=True)
+        self.assertNotIn(known,self.worker.state)
+        self.assertIn(missing,self.worker.state)
+
+    def test_managed_cache_reads_the_explicit_graphics_settings(self):
+        settings=self.root/'managed-graphics.json'
+        settings.write_text(json.dumps({'hd_upscale_budget':'AfterPlay'}))
+        self.worker.settings_path=settings
+        self.assertEqual(self.worker.settings()['hd_upscale_budget'],'AfterPlay')
+        self.worker.playing=True
+        with patch('hd_textures.subprocess.run') as gpu:self.worker.scan();gpu.assert_not_called()
+
+    def test_seeded_materials_survive_the_first_new_capture(self):
+        seeded='aaaaaaaaaaaaaaaa'
+        (self.root/'materials.json').write_text(json.dumps({seeded:'grass'}))
+        worker=Worker(self.root,self.binary,self.root,'test')
+        with patch('hd_textures.subprocess.run',side_effect=self.upscale):worker.scan(force=True)
+        materials=json.loads((self.root/'materials.json').read_text())
+        self.assertEqual(materials[seeded],'grass')
+        self.assertIn('0123456789abcdef',materials)
+
     def test_refined_pack_coverage_refresh_keeps_detail_and_source(self):
         key="0123456789abcdef"
         (self.worker.dump/(key+".v5.hud.json")).write_text('{}')

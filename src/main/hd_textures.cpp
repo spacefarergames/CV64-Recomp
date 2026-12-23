@@ -15,8 +15,18 @@ void hd_textures::start_bundled_worker(const std::filesystem::path& data_folder)
 #ifdef _WIN32
     // Report pressure from a separate low-frequency writer, never from an audio
     // callback or the render thread. The worker yields until deadlines recover.
-    const bool externalRoot=_wgetenv(L"CV64_HD_ROOT")!=nullptr;
-    const auto monitorRoot=externalRoot?std::filesystem::path(_wgetenv(L"CV64_HD_ROOT")):data_folder/L"hd";
+    const auto* launcherData=_wgetenv(L"RECOMPLAUNCHER_DATA");
+    const bool managed=launcherData&&*launcherData;
+    const bool externalRoot=!managed&&_wgetenv(L"CV64_HD_ROOT")!=nullptr;
+    const auto monitorRoot=externalRoot?std::filesystem::path(_wgetenv(L"CV64_HD_ROOT")):(managed?data_folder/L"cache"/L"hd":data_folder/L"hd");
+    if(managed){
+        std::filesystem::create_directories(monitorRoot);
+        // Seed immutable release profiles, never migrate an old player's data.
+        for(const auto* name:{L"materials.json",L"material-overrides.json"}){
+            const auto source=std::filesystem::path(L"hd")/name,target=monitorRoot/name;
+            std::error_code ec;if(std::filesystem::is_regular_file(source)&&!std::filesystem::exists(target))std::filesystem::copy_file(source,target,std::filesystem::copy_options::none,ec);
+        }
+    }
     RT64::HD::markRenderPressure(5000);
     static std::jthread monitor([monitorRoot](std::stop_token stop) {
         std::error_code ec;std::filesystem::create_directories(monitorRoot,ec);
@@ -54,7 +64,7 @@ void hd_textures::start_bundled_worker(const std::filesystem::path& data_folder)
         !std::filesystem::is_regular_file(models / "upscayl-lite-4x.param", ec)) {
         return; // Development and unbundled builds don't require the HD tools.
     }
-    const auto root = std::filesystem::absolute(data_folder / "hd", ec);
+    const auto root = std::filesystem::absolute(monitorRoot, ec);
     if (ec) {
         return;
     }
@@ -66,7 +76,10 @@ void hd_textures::start_bundled_worker(const std::filesystem::path& data_folder)
     auto quote = [](const std::filesystem::path& path) { return L"\"" + path.wstring() + L"\""; };
     std::wstring command = quote(python) + L" " + quote(script) + L" --root " + quote(root) +
         L" --binary " + quote(binary) + L" --models " + quote(models) +
-        L" --model upscayl-lite-4x --watch-pid " + std::to_wstring(GetCurrentProcessId());
+        L" --model upscayl-lite-4x --settings " + quote(data_folder / "graphics.json") +
+        L" --watch-pid " + std::to_wstring(GetCurrentProcessId());
+    const auto baseline=program / "mods" / "Castlevania64-HD.rtz";
+    if(std::filesystem::is_regular_file(baseline,ec))command+=L" --base-pack "+quote(baseline);
     STARTUPINFOW startup{};
     startup.cb = sizeof(startup);
     PROCESS_INFORMATION process{};

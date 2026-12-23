@@ -18,7 +18,58 @@
      RomValidationError select_rom(const std::filesystem::path& rom_path, std::u8string& game_id);
 --- a/librecomp/src/recomp.cpp
 +++ b/librecomp/src/recomp.cpp
-@@ -193,7 +193,17 @@
+@@ -14,6 +14,9 @@
+ #include <cinttypes>
+ #include <cuchar>
+ #include <charconv>
++#include <algorithm>
++#include <cctype>
++#include "miniz.h"
+ 
+ #include "recomp.h"
+ #include "librecomp/overlays.hpp"
+@@ -181,6 +184,40 @@
+     return ret;
+ }
+ 
++// ZIP imports stay in memory: no archive paths are ever written to disk.
++// Reuse the normal byte-order conversion and game hash checks below.
++static std::vector<uint8_t> read_rom_input(const std::filesystem::path& path) {
++    std::error_code error;
++    const auto size = std::filesystem::file_size(path, error);
++    if (error || size > 128ULL * 1024 * 1024) return {};
++    auto bytes = read_file(path);
++    if (bytes.size() < 4 || bytes[0] != 'P' || bytes[1] != 'K') return bytes;
++    mz_zip_archive archive{};
++    if (!mz_zip_reader_init_mem(&archive, bytes.data(), bytes.size(), 0)) return {};
++    struct CloseZip { mz_zip_archive* zip; ~CloseZip() { mz_zip_reader_end(zip); } } close{&archive};
++    int candidate = -1;
++    const unsigned count = mz_zip_reader_get_num_files(&archive);
++    if (count > 1024) return {};
++    for (unsigned index = 0; index < count; ++index) {
++        mz_zip_archive_file_stat entry{};
++        if (!mz_zip_reader_file_stat(&archive, index, &entry) || entry.m_is_directory) continue;
++        std::string name(entry.m_filename);
++        const auto dot = name.find_last_of('.');
++        if (dot == std::string::npos) continue;
++        std::string extension = name.substr(dot);
++        std::transform(extension.begin(), extension.end(), extension.begin(), [](unsigned char c) { return char(std::tolower(c)); });
++        if (extension != ".z64" && extension != ".n64" && extension != ".v64") continue;
++        if (candidate >= 0 || entry.m_is_encrypted || entry.m_uncomp_size < 64 || entry.m_uncomp_size > 64ULL * 1024 * 1024) return {};
++        candidate = int(index);
++    }
++    if (candidate < 0) return {};
++    mz_zip_archive_file_stat entry{};
++    if (!mz_zip_reader_file_stat(&archive, candidate, &entry)) return {};
++    std::vector<uint8_t> rom(size_t(entry.m_uncomp_size));
++    if (!mz_zip_reader_extract_to_mem(&archive, candidate, rom.data(), rom.size(), 0)) return {};
++    return rom;
++}
++
+ bool write_file(const std::filesystem::path& path, const std::vector<uint8_t>& data) {
+     std::ofstream out_file{ path, std::ios::binary };
+ 
+@@ -193,7 +230,17 @@
      return true;
  }
  
@@ -36,7 +87,7 @@
      std::vector stored_rom_data = read_file(config_path / game_entry.stored_filename());
  
      if (!check_hash(stored_rom_data, game_entry.rom_hash)) {
-@@ -226,6 +236,11 @@
+@@ -226,6 +273,11 @@
          return false;
      }
      
@@ -48,6 +99,31 @@
      std::vector<uint8_t> stored_rom_data = read_file(config_path / find_it->second.stored_filename());
  
      if (!check_hash(stored_rom_data, find_it->second.rom_hash)) {
+@@ -365,11 +417,12 @@
+ 
+     const recomp::GameEntry& game_entry = find_it->second;
+ 
+-    std::vector<uint8_t> rom_data = read_file(rom_path);
++    std::vector<uint8_t> rom_data = read_rom_input(rom_path);
+ 
+     if (rom_data.empty()) {
+         return recomp::RomValidationError::FailedToOpen;
+     }
++    if (rom_data.size() < 0x40) return recomp::RomValidationError::NotARom;
+ 
+     // Pad the rom to the nearest multiple of 4 bytes.
+     rom_data.resize((rom_data.size() + 3) & ~3);
+@@ -404,7 +457,9 @@
+         }
+     }
+ 
+-    write_file(config_path / game_entry.stored_filename(), rom_data);
++    if (!write_file(config_path / game_entry.stored_filename(), rom_data)) {
++        return recomp::RomValidationError::OtherError;
++    }
+     
+     return recomp::RomValidationError::Good;
+ }
 --- a/ultramodern/src/events.cpp
 +++ b/ultramodern/src/events.cpp
 @@ -213,8 +213,9 @@

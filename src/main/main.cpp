@@ -4,6 +4,7 @@
 #include <chrono>
 #include "audio_resampler.h"
 #include "hd_textures.h"
+#include "recomplauncher.h"
 #include "common/rt64_hd_effects.h"
 #include <cstdio>
 #include <cassert>
@@ -72,7 +73,7 @@
 
 #include "../../lib/rt64/src/contrib/stb/stb_image.h"
 
-const std::string version_string = "2.0.0";
+const std::string version_string = "2.0.1";
 
 template<typename... Ts>
 void exit_error(const char* str, Ts ...args) {
@@ -557,7 +558,7 @@ void on_launcher_init(recompui::LauncherMenu* menu) {
     game_options_menu->add_default_options();
     for(auto* option:game_options_menu->get_options()) option->set_font_family("MedievalSharp");
     // Developer-only native smoke launch. Normal player launches use the menu.
-    if(std::getenv("CV64_HD_AUTOSTART")){recomp::start_game(game.game_id,{});recompui::hide_all_contexts();}
+    if(std::getenv("CV64_HD_AUTOSTART") || launcher_integration::options().play || !launcher_integration::options().game.empty()){recomp::start_game(game.game_id,{});recompui::hide_all_contexts();}
 
 }
 
@@ -594,8 +595,21 @@ static bool cv64_test_input(int player,uint16_t* buttons,float* x,float* y) {
 }
 
 int main(int argc, char** argv) {
-    (void)argc;
-    (void)argv;
+    try {
+        if (!launcher_integration::parse(argc, argv)) return 2;
+        if (launcher_integration::options().help) {
+            printf("Castlevania 64 HD Recomp 2.0\n--game PATH  Import your USA 1.0 ROM and play\n--prepare    Import/verify the ROM without opening a window\n--play       Start the already imported game\n");
+            return 0;
+        }
+        const auto& launch = launcher_integration::options();
+        if (launch.prepare || launch.play || !launch.game.empty()) {
+            recompui::programconfig::set_program_name(banjo::program_name);
+            recompui::programconfig::set_program_id(banjo::program_id);
+            const int result = launcher_integration::prepare_game(supported_games[0]);
+            if (result != 0 || launch.prepare) return result;
+        }
+        launcher_integration::start_logs();
+    } catch (const std::exception& error) { fprintf(stderr, "Launch setup failed: %s\n", error.what()); return 3; }
     recomp::Version project_version{};
     if (!recomp::Version::from_string(version_string, project_version)) {
         ultramodern::error_handling::message_box(("Invalid version string: " + version_string).c_str());
@@ -739,6 +753,7 @@ int main(int argc, char** argv) {
     recompinput::players::set_single_player_mode(true);
 
     banjo::init_config();
+    launcher_integration::seed_mod_defaults();
     hd_textures::start_bundled_worker(recompui::file::get_app_folder_path());
 
     recompui::register_launcher_init_callback(on_launcher_init);

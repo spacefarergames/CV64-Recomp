@@ -4,7 +4,7 @@ if (APPLE)
     set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Minimum OS X deployment version")
 endif()
 
-project(CV64Recompiled VERSION 2.0.0 LANGUAGES C CXX)
+project(CV64Recompiled VERSION 2.0.1 LANGUAGES C CXX)
 set(CMAKE_C_STANDARD 17)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -156,6 +156,7 @@ set (SOURCES
     ${CMAKE_SOURCE_DIR}/src/main/launcher_animation.cpp
     ${CMAKE_SOURCE_DIR}/src/main/main.cpp
     src/main/hd_textures.cpp
+    src/main/recomplauncher.cpp
     ${CMAKE_SOURCE_DIR}/src/main/register_overlays.cpp
     ${CMAKE_SOURCE_DIR}/src/main/register_patches.cpp
     ${CMAKE_SOURCE_DIR}/src/main/theme.cpp
@@ -250,6 +251,10 @@ if (WIN32)
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
             "${CMAKE_SOURCE_DIR}/recompcontrollerdb.txt"
             "$<TARGET_FILE_DIR:CV64Recompiled>/recompcontrollerdb.txt"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${CMAKE_SOURCE_DIR}/recomplauncher.json"
+            "${CMAKE_SOURCE_DIR}/mods.default.json"
+            "$<TARGET_FILE_DIR:CV64Recompiled>"
         COMMENT "Copying runtime assets"
     )
     add_dependencies(CV64Recompiled CV64RuntimeAssets)

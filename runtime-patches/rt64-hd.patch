@@ -1315,7 +1315,7 @@
 +}
 +template<bool Reinhardt> inline void replaceHDPlayerModel(Workload& workload,TextureCache& cache,bool debugPositions) {
 +    if(!(Reinhardt?reinhardtModel.load():carrieModel.load()))return;
-+    const auto belongsToActor=[](uint32_t tag){const unsigned id=(tag>>16)&0xfff;return Reinhardt?(id==0x70||id==0x71||id==0x73):carrieOwner(tag);};
++    const auto belongsToActor=[](uint32_t tag){const unsigned id=(tag>>16)&0xfff;return Reinhardt?(id==0x70||id==0x71):carrieOwner(tag);};
 +    auto& d=workload.drawData;
 +    std::shared_ptr<const CarrieRig> rig;std::map<unsigned,uint16_t> worlds;
 +    for(uint16_t world=0;world<d.worldTransforms.size();++world) {

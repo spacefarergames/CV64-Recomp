@@ -294,7 +294,11 @@ class Worker:
         self.state = json.loads(self.state_path.read_text()) if self.state_path.exists() else {}
         self.retry = {}
         self.fingerprints = {}
-        self.materials = {}
+        try:self.materials=json.loads((root/"materials.json").read_text())
+        except (OSError,ValueError):self.materials={}
+        if not isinstance(self.materials,dict):self.materials={}
+        self.baseline_hashes = set()
+        self.settings_path = root.parent / "graphics.json"
         self.material_stamps = {}
         self.override_stamp = None
         self.playing = False
@@ -323,7 +327,7 @@ class Worker:
 
     def settings(self):
         try:
-            return json.loads((self.root.parent / "graphics.json").read_text())
+            return json.loads(self.settings_path.read_text())
         except (OSError, ValueError):
             return {}
 
@@ -448,6 +452,8 @@ class Worker:
                 continue
             key = match[1]
             if key in self.raw_aliases:continue
+            # Already shipped in the immutable RTZ: only generate missing assets.
+            if key in self.baseline_hashes and key not in self.state:continue
             if self.hud_only and key not in hud_keys:continue
             policy=2 if key in hud_keys else 1
             if time.monotonic() < self.retry.get(key, 0):
@@ -569,6 +575,8 @@ def main():
     parser.add_argument("--model", default="upscayl-lite-4x")
     parser.add_argument("--hud-only", action="store_true", help="Refresh captured HUD assets only")
     parser.add_argument("--bundle-only", action="store_true", help="Rebuild the compressed RTZ without GPU upscaling")
+    parser.add_argument("--base-pack", type=Path, help="Read-only bundled RTZ; skip textures it already provides")
+    parser.add_argument("--settings", type=Path, help="Graphics settings when the cache is outside the data root")
     parser.add_argument("--game", type=Path, help="Launch game and upscale until it exits")
     parser.add_argument("--watch-pid", type=int, help="Watch an already running Windows game")
     args, game_args = parser.parse_known_args()
@@ -604,6 +612,14 @@ def main():
             import fcntl
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         worker = Worker(args.root, args.binary.resolve(), args.models.resolve(), args.model)
+        if args.settings:worker.settings_path=args.settings.resolve()
+        if args.base_pack:
+            try:
+                with zipfile.ZipFile(args.base_pack) as archive:
+                    manifest=json.loads(archive.read("rt64.json"))
+                worker.baseline_hashes={str(item["hashes"]["rt64"]).lower() for item in manifest["textures"]}
+            except (OSError,ValueError,KeyError,zipfile.BadZipFile) as error:
+                print(f"HD: bundled texture index unavailable: {error}",flush=True)
         worker.hud_only = args.hud_only
         if args.bundle_only:
             worker.bundle()

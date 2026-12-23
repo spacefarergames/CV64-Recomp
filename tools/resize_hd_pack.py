@@ -15,7 +15,14 @@ from hd_textures import Worker,atomic_json,png_size,process_running
 
 def resize_texture(source, native, target, size, smooth):
     with Image.open(source) as image:
-        reduced=image.convert('RGBA').resize(size,Image.Resampling.LANCZOS)
+        rgba=image.convert('RGBA')
+        # Some opaque native combiners intentionally ignore texture alpha.
+        # Pillow premultiplies RGBA while resizing and would erase all RGB
+        # when that unused alpha is zero (Reinhardt's red scarf is one case).
+        if rgba.getchannel('A').getextrema()==(0,0):
+            reduced=rgba.convert('RGB').resize(size,Image.Resampling.LANCZOS).convert('RGBA')
+        else:
+            reduced=rgba.resize(size,Image.Resampling.LANCZOS)
     with Image.open(native) as image:
         coverage=image.convert('RGBA').getchannel('A').resize(size,Image.Resampling.BILINEAR if smooth else Image.Resampling.NEAREST)
     reduced.putalpha(coverage)
