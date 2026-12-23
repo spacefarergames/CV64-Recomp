@@ -15,4 +15,6 @@ int main(){
  auto slope=narrow;for(auto& p:slope)p[2]=.2f*p[0]+.1f*p[1];auto bent=clippedShadowFootprint(mask,coverage,{slope},3,0,0,1);
  for(auto index:bent.faces){const auto& point=bent.points[index];assert(std::abs(point[2]-(.2f*point[0]+.1f*point[1]))<1e-5f);}
  assert(shadowTransition(0)==0&&shadowTransition(.25f)==1&&shadowTransition(.1f)>0&&shadowTransition(.1f)<1);
+ for(float d:{0.f,5.f,10.f,20.f,38.f,100.f})assert(stableShadowBias(d)>=.008f&&stableShadowBias(d)<=.030f);
+ assert(stableShadowBias(30)>stableShadowBias(3));
  puts("Shadow stability PASS: order-independent geometry, seamless tile blur, narrow receiver clipping, duplicate removal and smooth transitions");}

@@ -1,6 +1,6 @@
 # Atmospheric lighting without hardware ray tracing
 
-Working-tree addition after 2.0.2. This is not part of the already-published 2.0.2 download.
+Included in the 2.0.3 Windows release.
 
 The [0.8.1 reference](https://github.com/DankZoneStudios/CV64Recomp/releases/tag/0.8.1)
 combines directional light, shadows and atmospheric shafts. This implementation
@@ -28,6 +28,10 @@ reconstruction also accounts for the static world transform.
 This is a screen-space approximation. Off-screen occluders are unavailable, and
 the effect cannot reproduce complete ray-traced lighting or every reference view.
 Beams depend on a visible sky opening along the projected source direction.
-[Validation results](non-raytraced-lighting-validation.json) record sampled native checks on AMD Radeon graphics with Direct3D12, all quality modes, dialogue/fades and the pause menu. Vulkan currently crashes during model preloading on this machine; the same crash reproduces in the unchanged 2.0.2 build before gameplay. Vulkan runtime compatibility is not claimed.
+[Validation results](release-validation-2.0.3.json) cover native scenes, camera movement,
+quality modes, dialogue/fades and pause menus on Direct3D12 and Vulkan. The earlier
+Vulkan crash was traced to missing texture-to-buffer readback used by capture,
+rather than model preloading. Version 2.0.3 implements the copy, including padded
+rows, source regions and destination offsets.
 
 ![Native Forest of Silence capture with rasterized moonlight shafts](images/lighting/forest-moonlight.jpg)

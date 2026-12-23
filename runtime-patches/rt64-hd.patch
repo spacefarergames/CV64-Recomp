@@ -508,7 +508,7 @@
 +} }
 --- /dev/null
 +++ b/src/common/rt64_hd_scene.h
-@@ -0,0 +1,22 @@
+@@ -0,0 +1,30 @@
 +#pragma once
 +#include "rt64_hlslpp.h"
 +#include <cmath>
@@ -520,6 +520,14 @@
 +    const hlslpp::float4x4& nativeMV,const hlslpp::float4x4& renderedMV) {
 +    return hlslpp::mul(hlslpp::mul(hlslpp::mul(hlslpp::inverse(renderedVP),hlslpp::inverse(renderedMV)),
 +        hlslpp::mul(nativeMV,nativeVP)),nativeInverse);
++}
++// Shadow grids can switch receiver-local matrices without moving in world space.
++// History lives in world space and only its displacement uses the current basis.
++inline hlslpp::float3 receiverShadowVelocity(hlslpp::float3 current,hlslpp::float3 previous,const hlslpp::float4x4& toLocal) {
++    const auto delta=current-previous;
++    const float length2=float(hlslpp::dot(delta,delta));
++    if(!std::isfinite(length2)||length2>=1.f)return hlslpp::float3(0,0,0);
++    return hlslpp::mul(hlslpp::float4(delta,0),toLocal).xyz;
 +}
 +inline bool makeSceneCameraRelative(hlslpp::float4x4& inverse,hlslpp::float3& light) {
 +    auto eye=hlslpp::mul(hlslpp::float4(0,0,1,0),inverse);
@@ -533,7 +541,7 @@
 +} }
 --- /dev/null
 +++ b/src/common/rt64_hd_shadow_stability.h
-@@ -0,0 +1,51 @@
+@@ -0,0 +1,55 @@
 +#pragma once
 +#include "rt64_hd_stage_shadow.h"
 +#include <set>
@@ -582,6 +590,10 @@
 +        }
 +    }
 +    return mesh;
++}
++inline float stableShadowBias(float distance){
++    if(!std::isfinite(distance))return .008f;
++    return std::clamp(.008f+.000012f*distance*distance,.008f,.030f);
 +}
 +inline float shadowTransition(float elapsed){const float value=std::clamp(elapsed/.25f,0.f,1.f);return value*value*(3-2*value);}
 +} }
@@ -1255,7 +1267,7 @@
          std::vector<Projection> projections;
 --- /dev/null
 +++ b/src/hle/rt64_hd_actor_shadows.h
-@@ -0,0 +1,132 @@
+@@ -0,0 +1,135 @@
 +#pragma once
 +#include "rt64_workload.h"
 +#include "common/rt64_hd_effects.h"
@@ -1264,6 +1276,7 @@
 +#include "common/rt64_hd_planar_shadow.h"
 +#include "common/rt64_hd_shadow_stability.h"
 +#include "common/rt64_hd_composition.h"
++#include "common/rt64_hd_scene.h"
 +#include <map>
 +#include <limits>
 +namespace RT64 { namespace HD {
@@ -1275,17 +1288,17 @@
 +    unsigned emitted=0,faceCursor=unsigned(workload.drawRanges.faceIndices.first);
 +    struct Floor {std::array<ShadowPoint,3> p;hlslpp::float3 normal;uint16_t world,t;DrawCall source;uint64_t matrixKey;};
 +    struct Caster {unsigned root=0,owner=0;std::vector<std::array<ShadowPoint,3>> triangles;ShadowPoint lo{1e20f,1e20f,1e20f},hi{-1e20f,-1e20f,-1e20f};hlslpp::float3 eye;};
-+    struct History {uint64_t frame=0;std::vector<hlslpp::float3> p;};
++    struct History {uint64_t frame=0;std::vector<hlslpp::float3> p;unsigned map=~0u;hlslpp::float3 normal{0,0,1};};
 +    static std::map<uint64_t,History> histories;if(histories.size()>128)histories.clear();
 +    for(unsigned fi=0;fi<workload.fbPairCount;++fi) {
 +        auto& pair=workload.fbPairs[fi];const unsigned original=pair.projectionCount;unsigned insertion=0;
-+        hlslpp::float3 shadowDirection(.38f,.24f,-1);
++        hlslpp::float3 shadowDirection(.38f,.24f,-1);unsigned shadowMap=~0u;
 +        std::vector<Floor> floors;std::map<unsigned,Caster> actors;std::map<uint64_t,hlslpp::float4x4> inverses;
 +        for(unsigned pi=0;pi<original;++pi) {
 +            const auto& projection=pair.projections[pi];const auto t=projection.transformsIndex;Camera camera{};bool have=false;
 +            if(projection.type==Projection::Type::Perspective)for(const auto& entry:workload.physicalAddressTransformMap)if(entry.second==t&&readCamera(entry.first,camera)){have=true;break;}
 +            hlslpp::float4x4 inverseView=hlslpp::float4x4::identity();hlslpp::float3 eye(0,0,0);
-+            if(have){const auto atmosphere=atmosphereProfile(camera.map,camera.minutes);
++            if(have){shadowMap=camera.map;const auto atmosphere=atmosphereProfile(camera.map,camera.minutes);
 +                if(atmosphere.strength>0 && lightShafts.load()>0)shadowDirection=-atmosphere.direction;
 +                const auto& m=camera.view;inverseView=hlslpp::inverse(hlslpp::float4x4(m[0],m[1],m[2],m[3],m[4],m[5],m[6],m[7],m[8],m[9],m[10],m[11],m[12],m[13],m[14],m[15]));eye=hlslpp::mul(hlslpp::float4(0,0,0,1),inverseView).xyz;}
 +            std::map<unsigned,hlslpp::float4x4> matrices;
@@ -1353,23 +1366,25 @@
 +            std::vector<bool> receives(n*n,false);std::vector<hlslpp::float3> local;local.reserve(n*n);
 +            const float opacity=actorShadowStrength.load()*std::exp(-drop*.25f)*std::clamp((32-distance)/8,0.0f,1.0f);
 +            const uint64_t historyKey=(uint64_t(fi)<<32)|(uint64_t(actor.owner)<<16)|actor.root;auto& history=histories[historyKey];
-+            const bool interpolate=history.frame+2>=workload.submissionFrame&&history.p.size()==n*n;
++            const bool interpolate=history.frame+2>=workload.submissionFrame&&history.p.size()==n*n&&history.map==shadowMap&&float(hlslpp::dot(history.normal,normal))>.995f;
 +            const unsigned first=d.vertexCount();
 +            for(unsigned yy=0;yy<n;++yy)for(unsigned xx=0;xx<n;++xx){const unsigned index=yy*n+xx;float px=minX+xx*dx,py=minY+yy*dy,pz=planeHeight(px,py);
 +                for(const auto* floor:nearby){const auto z=shadowReceiverHeight(floor->p,px,py);if(z&&std::abs(*z-pz)<.035f){receives[index]=true;pz=*z;break;}}
-+                hlslpp::float3 p=hlslpp::mul(hlslpp::float4(px,py,pz+.006f,1),toLocal).xyz;local.push_back(p);const auto velocity=interpolate?p-history.p[index]:hlslpp::float3(0,0,0);
++                const hlslpp::float3 worldPoint=hlslpp::float3(px,py,pz)+normal*stableShadowBias(distance);
++                hlslpp::float3 p=hlslpp::mul(hlslpp::float4(worldPoint,1),toLocal).xyz;local.push_back(worldPoint);
++                const auto velocity=interpolate?receiverShadowVelocity(worldPoint,history.p[index],toLocal):hlslpp::float3(0,0,0);
 +                d.posFloats.insert(d.posFloats.end(),{float(p.x),float(p.y),float(p.z)});d.velFloats.insert(d.velFloats.end(),{float(velocity.x),float(velocity.y),float(velocity.z)});d.tcFloats.insert(d.tcFloats.end(),{0,0});d.tcVelFloats.insert(d.tcVelFloats.end(),{0,0});
 +                d.normColBytes.insert(d.normColBytes.end(),{0,0,0,uint8_t(std::clamp(mask[index]*opacity*255,0.0f,255.0f))});d.worldIndices.push_back(receiver->world);d.viewProjIndices.push_back(receiver->t);d.fogIndices.push_back(0);d.lightIndices.push_back(0);d.lightCounts.push_back(0);d.lookAtIndices.push_back(0);
 +                if(debugPositions){auto clip=hlslpp::mul(hlslpp::mul(hlslpp::float4(p,1),d.worldTransforms[receiver->world]),d.viewProjTransforms[receiver->t]);d.posTransformed.push_back(clip);const auto& vp=d.rspViewports[receiver->t];float w=std::abs(float(clip.w))<1e-6f?1e-6f:float(clip.w);d.posScreen.push_back(clip.xyz/hlslpp::float3(w,-w,w)*vp.scale+vp.translate);}else{d.posTransformed.emplace_back(0,0,0,1);d.posScreen.emplace_back(0,0,0);}
 +            }
-+            history.frame=workload.submissionFrame;history.p=std::move(local);std::vector<uint32_t> faces;
++            history.frame=workload.submissionFrame;history.map=shadowMap;history.normal=normal;history.p=std::move(local);std::vector<uint32_t> faces;
 +            std::vector<float> coverage(n*n);for(unsigned i=0;i<n*n;++i)coverage[i]=receives[i]?1.f:0.f;
 +            std::vector<std::array<ShadowPoint,3>> receivers;
 +            for(const auto* floor:nearby){bool coplanar=true;for(const auto& p:floor->p)coplanar=coplanar&&std::abs(planeHeight(p[0],p[1])-p[2])<.035f;if(coplanar){auto points=floor->p;for(auto& p:points)p[2]-=planeHeight(p[0],p[1]);receivers.push_back(points);}}
 +            const auto footprint=clippedShadowFootprint(mask,coverage,receivers,n,minX,minY,dx,dy);
 +            // New boundary vertices stay anchored to the receiver; unlike the
 +            // moving interior grid they must not inherit the actor's velocity.
-+            for(size_t i=n*n;i<footprint.points.size();++i){const auto& point=footprint.points[i];const float z=planeHeight(point[0],point[1])+point[2];const hlslpp::float3 p=hlslpp::mul(hlslpp::float4(point[0],point[1],z+.006f,1),toLocal).xyz;
++            for(size_t i=n*n;i<footprint.points.size();++i){const auto& point=footprint.points[i];const float z=planeHeight(point[0],point[1])+point[2];const hlslpp::float3 p=hlslpp::mul(hlslpp::float4(hlslpp::float3(point[0],point[1],z)+normal*stableShadowBias(distance),1),toLocal).xyz;
 +                d.posFloats.insert(d.posFloats.end(),{float(p.x),float(p.y),float(p.z)});d.velFloats.insert(d.velFloats.end(),{0,0,0});d.tcFloats.insert(d.tcFloats.end(),{0,0});d.tcVelFloats.insert(d.tcVelFloats.end(),{0,0});
 +                const float sample=shadowGridSample(mask,n,minX,minY,dx,point,dy);d.normColBytes.insert(d.normColBytes.end(),{0,0,0,uint8_t(std::clamp(sample*opacity*255,0.f,255.f))});d.worldIndices.push_back(receiver->world);d.viewProjIndices.push_back(receiver->t);d.fogIndices.push_back(0);d.lightIndices.push_back(0);d.lightCounts.push_back(0);d.lookAtIndices.push_back(0);
 +                if(debugPositions){auto clip=hlslpp::mul(hlslpp::mul(hlslpp::float4(p,1),d.worldTransforms[receiver->world]),d.viewProjTransforms[receiver->t]);d.posTransformed.push_back(clip);const auto& vp=d.rspViewports[receiver->t];const float w=std::abs(float(clip.w))<1e-6f?1e-6f:float(clip.w);d.posScreen.push_back(clip.xyz/hlslpp::float3(w,-w,w)*vp.scale+vp.translate);}else{d.posTransformed.emplace_back(0,0,0,1);d.posScreen.emplace_back(0,0,0);}
@@ -2563,7 +2578,7 @@
 +   if(faces.empty())continue;const uint64_t key=(uint64_t(plane.t)<<32)|plane.world;if(!inverses.count(key))inverses.emplace(key,hlslpp::inverse(matrices.at(key)));const auto& toLocal=inverses.at(key);const auto bias=float(hlslpp::dot(plane.normal,eye-plane.normal*plane.plane))>=0?plane.normal:-plane.normal;
 +   std::vector<const std::array<ShadowPoint,3>*> nearbyReceivers;
 +   for(const auto& receiver:plane.receivers){float loX=std::min({receiver[0][0],receiver[1][0],receiver[2][0]}),hiX=std::max({receiver[0][0],receiver[1][0],receiver[2][0]}),loY=std::min({receiver[0][1],receiver[1][1],receiver[2][1]}),hiY=std::max({receiver[0][1],receiver[1][1],receiver[2][1]});if(hiX>=minU-.001f&&loX<=minU+tileSize+.001f&&hiY>=minV-.001f&&loY<=minV+tileSize+.001f)nearbyReceivers.push_back(&receiver);}
-+   for(const auto& point:cached.mesh.points){const float old=shadowGridSample(cached.previous,n,minU,minV,spacing,point),target=shadowGridSample(cached.mask,n,minU,minV,spacing,point),sample=old+(target-old)*maskBlend;float height=point[2];for(const auto* receiver:nearbyReceivers){auto current=shadowReceiverHeight(*receiver,point[0],point[1]);if(current){height=*current;break;}}auto position=plane.normal*(plane.plane+height)+plane.u*point[0]+plane.v*point[1];auto delta=position-eye;const float distance=std::sqrt(float(hlslpp::dot(delta,delta))),opacity=stageShadowStrength.load()*cached.weight*std::clamp((38-distance)/12,0.f,1.f);position+=bias*.006f;const hlslpp::float3 p=hlslpp::mul(hlslpp::float4(position,1),toLocal).xyz;
++   for(const auto& point:cached.mesh.points){const float old=shadowGridSample(cached.previous,n,minU,minV,spacing,point),target=shadowGridSample(cached.mask,n,minU,minV,spacing,point),sample=old+(target-old)*maskBlend;float height=point[2];for(const auto* receiver:nearbyReceivers){auto current=shadowReceiverHeight(*receiver,point[0],point[1]);if(current){height=*current;break;}}auto position=plane.normal*(plane.plane+height)+plane.u*point[0]+plane.v*point[1];auto delta=position-eye;const float distance=std::sqrt(float(hlslpp::dot(delta,delta))),opacity=stageShadowStrength.load()*cached.weight*std::clamp((38-distance)/12,0.f,1.f);position+=bias*stableShadowBias(distance);const hlslpp::float3 p=hlslpp::mul(hlslpp::float4(position,1),toLocal).xyz;
 +    d.posFloats.insert(d.posFloats.end(),{float(p.x),float(p.y),float(p.z)});d.velFloats.insert(d.velFloats.end(),{0,0,0});d.tcFloats.insert(d.tcFloats.end(),{0,0});d.tcVelFloats.insert(d.tcVelFloats.end(),{0,0});d.normColBytes.insert(d.normColBytes.end(),{0,0,0,uint8_t(std::clamp(sample*opacity*255,0.f,255.f))});d.worldIndices.push_back(plane.world);d.viewProjIndices.push_back(plane.t);d.fogIndices.push_back(0);d.lightIndices.push_back(0);d.lightCounts.push_back(0);d.lookAtIndices.push_back(0);
 +    if(debugPositions){auto clip=hlslpp::mul(hlslpp::mul(hlslpp::float4(p,1),d.worldTransforms[plane.world]),d.viewProjTransforms[plane.t]);d.posTransformed.push_back(clip);const auto& vp=d.rspViewports[plane.t];float w=std::abs(float(clip.w))<1e-6f?1e-6f:float(clip.w);d.posScreen.push_back(clip.xyz/hlslpp::float3(w,-w,w)*vp.scale+vp.translate);}else{d.posTransformed.emplace_back(0,0,0,1);d.posScreen.emplace_back(0,0,0);}
 +   }
@@ -4401,7 +4416,7 @@
      gammaCorrectedColor.rgb *= max(1.0f - outsideBorder.x - outsideBorder.y, 0.0f);
      gammaCorrectedColor.a = 1.0f;
      return gammaCorrectedColor;
-@@ -32,10 +34,211 @@
+@@ -32,10 +34,217 @@
      return SampleInput(uvTexspace / gConstants.textureResolution);
  }
  
@@ -4569,15 +4584,21 @@
 +                color.rgb*=lerp(float3(1,1,1),lerp(float3(.82f,.90f,1.04f),float3(1.03f,1.f,.94f),gConstants.depthViewport.y),((gConstants.hasDepth&32)!=0 ? lightStrength*diffuse*.26f : 0));
 +                if (gConstants.shadowStrength > 0) {
 +                    float occlusion = 0;
-+                    float2 screenLight=float2(dot(light,normalize(dx)),dot(light,normalize(dy)));
-+                    screenLight/=max(length(screenLight),0.01f);
-+                    [loop] for (int i=1; i<=shadowSamples; ++i) {
-+                        float2 offset = screenLight * texel * (float(i)*20.0f/float(shadowSamples));
-+                        float3 q = ViewPosition(uv + offset);
-+                        if(!all(isfinite(q)))continue;
-+                        float gap = dot(q-p, toEye);
-+                        float weight = saturate(1.0f-length(q-p)/1.25f);
-+                        occlusion += smoothstep(0.025f,0.10f,gap) * weight;
++                    // Symmetric local contact shading avoids a screen-light vector
++                    // that flips with quantized depth derivatives. Planar geometry
++                    // supplies the actual actor/stage silhouettes independently.
++                    const float2 contactKernel[8]={float2(1,0),float2(-1,0),float2(0,1),float2(0,-1),float2(.707f,.707f),float2(-.707f,.707f),float2(.707f,-.707f),float2(-.707f,-.707f)};
++                    [loop] for (int i=0; i<shadowSamples; ++i) {
++                        int tap=i;
++                        float2 offset=contactKernel[tap]*stepUV*2.0f;
++                        float3 delta=ViewPosition(uv+offset)-p;
++                        if(!all(isfinite(delta)))continue;
++                        float distance=length(delta);
++                        // Millimeter depth quantization on a flat receiver is not
++                        // an occluder; reject distant silhouette discontinuities.
++                        float height=dot(delta,n);
++                        float weight=saturate(1-distance/.85f);
++                        occlusion+=smoothstep(.04f,.18f,height)*weight;
 +                    }
 +                    color.rgb *= 1.0f - gConstants.shadowStrength * saturate(occlusion/float(shadowSamples)) * 0.45f;
 +                }

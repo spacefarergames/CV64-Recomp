@@ -291,7 +291,7 @@ void banjo::init_config() {
     graphics_config.add_percent_number_option("hd_lighting", "Dynamic Lighting", "Stable world lighting with a soft player-following fill light, reconstructed from matching scene depth. Zero restores original lighting.", 30.0);
     graphics_config.add_percent_number_option("hd_light_shafts", "Atmospheric Light Shafts", "Depth-occluded sun/moon beams in supported outdoor stages. Uses rasterized scene depth, follows the camera and native clock, and scales with HD Effects Quality. Zero disables. Off-screen occluders are unavailable.", 40.0);
     graphics_config.add_percent_number_option("hd_bloom", "Bloom", "Soft glow around bright pixels. Set to zero to disable.", 20.0);
-    graphics_config.add_percent_number_option("hd_shadows", "Real-time Contact Shadows", "Depth-based shadows near visible surfaces. Screen-space shadows cannot include objects outside the view. Set to zero to disable.", 35.0);
+    graphics_config.add_percent_number_option("hd_shadows", "Real-time Contact Shadows", "Stable local depth contact shading near visible surfaces. Planar actor/stage shadows supply silhouettes independently. Set to zero to disable.", 35.0);
     graphics_config.add_percent_number_option("hd_ao", "Ambient Occlusion", "Subtle creases and contact shading using existing depth samples. No additional full-screen pass. Zero disables AO.", 30.0);
     const std::vector<recomp::config::ConfigOptionEnumOption> effects = {{0,"Performance","Performance"},{1,"Balanced","Balanced"},{2,"High","High"}};
     graphics_config.add_enum_option("hd_effect_quality", "HD Effects Quality", "Balanced reduces bloom, light-shaft and shadow sampling. Performance lowers GPU cost further. High uses more samples.", effects, uint32_t(1));

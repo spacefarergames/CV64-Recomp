@@ -1,0 +1,149 @@
+{
+  "version": "2.0.3",
+  "state": "passed",
+  "gpu": "AMD Radeon (TM) Graphics",
+  "backends": [
+    "Direct3D12",
+    "Vulkan"
+  ],
+  "public_executable_sha256": "b84789ef6aafeb519899860e4b856c796fa80b920d17a4885f560ad163050883",
+  "embedded_rom": false,
+  "texture_pack": {
+    "state": "passed",
+    "version": "2.0.3",
+    "texture_count": 16832,
+    "added_since_2.0.2": 140,
+    "archive_bytes": 1009316091,
+    "sha256": "c1708d4fd61ba40d2a2a9061ac0f172d0ad846977342db44878a987e3f391cca",
+    "archive_crc": "passed",
+    "compression": "Deflate, per-entry streaming",
+    "complete_frozen_manifest": true,
+    "material_profile_covers_every_texture": true,
+    "scarf_repair_preserved": true,
+    "new_material_hints": "Unreviewed new surfaces conservatively remain none; existing reviewed hints retained."
+  },
+  "worker_tests": 43,
+  "ROM_setup_tests": 5,
+  "native_unit_tests": [
+    "scene/camera interpolation",
+    "world-space shadow velocity across receiver changes and teleport rejection",
+    "bounded distance-based shadow bias",
+    "seamless masks and receiver clipping",
+    "atmosphere clock, UI encoding and source projection"
+  ],
+  "native_phases": {
+    "night": {
+      "maps": [
+        0,
+        2,
+        3,
+        6,
+        9
+      ],
+      "exit_code": 0,
+      "camera_anchor_drift": 0.0,
+      "max_shadow_mask_updates": 4,
+      "quality_modes": [
+        1
+      ]
+    },
+    "day": {
+      "maps": [
+        0,
+        3
+      ],
+      "exit_code": 0,
+      "camera_anchor_drift": 0.0,
+      "max_shadow_mask_updates": 4,
+      "quality_modes": [
+        1
+      ]
+    },
+    "disabled": {
+      "maps": [
+        0
+      ],
+      "exit_code": 0,
+      "camera_anchor_drift": 0.0,
+      "max_shadow_mask_updates": 4,
+      "quality_modes": [
+        1
+      ]
+    },
+    "performance": {
+      "maps": [
+        0
+      ],
+      "exit_code": 0,
+      "camera_anchor_drift": 0.0,
+      "max_shadow_mask_updates": 2,
+      "quality_modes": [
+        0
+      ]
+    },
+    "vulkan": {
+      "maps": [
+        0,
+        3,
+        6,
+        9
+      ],
+      "exit_code": 0,
+      "camera_anchor_drift": 0.0,
+      "max_shadow_mask_updates": 4,
+      "quality_modes": [
+        1
+      ]
+    },
+    "high": {
+      "maps": [
+        0
+      ],
+      "exit_code": 0,
+      "camera_anchor_drift": 0.0,
+      "max_shadow_mask_updates": 6,
+      "quality_modes": [
+        2
+      ]
+    },
+    "ui-fade": {
+      "maps": [
+        0
+      ],
+      "exit_code": 0,
+      "camera_anchor_drift": 0.0,
+      "max_shadow_mask_updates": 4,
+      "quality_modes": [
+        1
+      ]
+    },
+    "pause": {
+      "maps": [
+        0
+      ],
+      "exit_code": 0,
+      "camera_anchor_drift": 0.0,
+      "max_shadow_mask_updates": 4,
+      "quality_modes": [
+        1
+      ]
+    }
+  },
+  "final_public_vulkan_readback_smoke": "passed",
+  "vulkan_cause": "Texture-to-buffer destinations incorrectly entered the image-to-image path and dereferenced a null texture; implemented vkCmdCopyImageToBuffer plus non-coherent readback cache invalidation.",
+  "shadow_changes": [
+    "world-space history transformed as a vector into the current receiver basis",
+    "map/normal and teleport guards",
+    "bounded depth bias",
+    "symmetric height/range-limited contact shading"
+  ],
+  "lighting": "Rasterized scene depth; no hardware ray queries",
+  "screenshots": "Actual 2.0.3 runtime captures; earlier galleries retained",
+  "RecompLauncher": "41 settings; catalog submission/moderation pending",
+  "limits": [
+    "Sampled scene starts/camera movement, not exhaustive gameplay or GPU coverage.",
+    "Capture and concurrent build work affect timing; no controlled whole-frame FPS benchmark claimed.",
+    "Castle Wall camera fixture can move outside loaded geometry.",
+    "Screen-space shafts cannot include off-screen occluders."
+  ]
+}

@@ -30,5 +30,9 @@ int main(){
  std::printf("Scene interpolation: new max error %.6f, projection-only error %.6f\n",maxError,oldError);
  assert(maxError<0.01f && oldError>1.0f);
  assert(float(length(light-(lightWorld-renderedEye)))<0.01f);
+ const auto receiver=translation(100,-50,20);
+ assert(float(length(RT64::HD::receiverShadowVelocity(float3(3,4,5),float3(3,4,5),receiver)))==0);
+ assert(float(length(RT64::HD::receiverShadowVelocity(float3(3.1f,4,5),float3(3,4,5),receiver)-float3(.1f,0,0)))<1e-5f);
+ assert(float(length(RT64::HD::receiverShadowVelocity(float3(30,4,5),float3(3,4,5),receiver)))==0);
  std::puts("Scene lighting PASS: model-view camera interpolation, aspect correction and relative light agree");
 }

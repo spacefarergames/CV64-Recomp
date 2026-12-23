@@ -497,5 +497,6 @@
   "fade_fixture": "native normal fade out and outlined fade in completed; sampled frames inspected",
   "performance_limit": "Functional captures, not a controlled whole-frame performance benchmark. No universal FPS or GPU compatibility claim.",
   "coverage_limit": "Sampled scene starts/camera rotation, not exhaustive whole-game playthrough. Castle Wall camera fixture can leave loaded geometry.",
-  "installed_executable_sha256": "3933eef658db609f9c2ed2c97050d4740a3eebe58c5dd590a3685f99cff0f4af"
+  "installed_executable_sha256": "3933eef658db609f9c2ed2c97050d4740a3eebe58c5dd590a3685f99cff0f4af",
+  "diagnosis_corrected_in_2.0.3": "The observed Vulkan crash was caused by the missing texture-to-buffer capture/readback path, not model preloading. Normal startup without capture passed; version 2.0.3 repairs readback."
 }

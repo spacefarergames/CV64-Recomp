@@ -1,0 +1,14 @@
+{
+  "state": "passed",
+  "version": "2.0.3",
+  "texture_count": 16832,
+  "added_since_2.0.2": 140,
+  "archive_bytes": 1009316091,
+  "sha256": "c1708d4fd61ba40d2a2a9061ac0f172d0ad846977342db44878a987e3f391cca",
+  "archive_crc": "passed",
+  "compression": "Deflate, per-entry streaming",
+  "complete_frozen_manifest": true,
+  "material_profile_covers_every_texture": true,
+  "scarf_repair_preserved": true,
+  "new_material_hints": "Unreviewed new surfaces conservatively remain none; existing reviewed hints retained."
+}
