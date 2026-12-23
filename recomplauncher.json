@@ -1,0 +1,1005 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "Castlevania 64 HD Recomp",
+  "repo": "spacefarergames/CV64-Recomp",
+  "inputs": [
+    {
+      "id": "game",
+      "role": "game",
+      "label": "Your Castlevania USA 1.0 ROM (.z64, .n64, .v64, or ZIP)",
+      "help": "Use the original Castlevania 64, not Legacy of Darkness. A ZIP must contain one ROM.",
+      "formats": [
+        {
+          "type": "file",
+          "extensions": [
+            "z64",
+            "n64",
+            "v64",
+            "zip"
+          ]
+        }
+      ],
+      "check": {
+        "ids": [
+          "ND3E"
+        ]
+      }
+    }
+  ],
+  "prepare": {
+    "program": [
+      "CV64Recompiled.exe"
+    ],
+    "args": [
+      "--prepare",
+      "--game={input:game}"
+    ],
+    "label": "Import your Castlevania ROM",
+    "done": [
+      "{data}/cv64.us.1.0.z64",
+      "{data}/setup/rom-ready.json"
+    ],
+    "keeps_copy": true
+  },
+  "start": {
+    "program": [
+      "CV64Recompiled.exe"
+    ],
+    "args": [
+      "--play"
+    ]
+  },
+  "config": [
+    {
+      "id": "general",
+      "format": "json",
+      "file": [
+        {
+          "path": "{data}/general.json"
+        }
+      ],
+      "new": {
+        "background_input_mode": "\"Off\""
+      }
+    },
+    {
+      "id": "graphics",
+      "format": "json",
+      "file": [
+        {
+          "path": "{data}/graphics.json"
+        }
+      ],
+      "new": {
+        "rr_option": "\"Manual\"",
+        "rr_manual_value": "60",
+        "hd_textures": "true",
+        "hd_effect_quality": "\"Balanced\"",
+        "hd_upscale_budget": "\"Background\""
+      }
+    },
+    {
+      "id": "sound",
+      "format": "json",
+      "file": [
+        {
+          "path": "{data}/sound.json"
+        }
+      ]
+    }
+  ],
+  "settings": [
+    {
+      "id": "api_option",
+      "label": "Graphics API",
+      "group": "Display",
+      "in": "graphics",
+      "choices": [
+        {
+          "label": "Automatic",
+          "set": {
+            "api_option": "\"Auto\""
+          }
+        },
+        {
+          "label": "Direct3D 12",
+          "set": {
+            "api_option": "\"D3D12\""
+          }
+        },
+        {
+          "label": "Vulkan",
+          "set": {
+            "api_option": "\"Vulkan\""
+          }
+        }
+      ],
+      "defaults": {
+        "api_option": "\"Auto\""
+      }
+    },
+    {
+      "id": "res_option",
+      "label": "Resolution",
+      "group": "Display",
+      "in": "graphics",
+      "choices": [
+        {
+          "label": "Window resolution",
+          "set": {
+            "res_option": "\"Auto\""
+          }
+        },
+        {
+          "label": "Original",
+          "set": {
+            "res_option": "\"Original\""
+          }
+        },
+        {
+          "label": "2x original",
+          "set": {
+            "res_option": "\"Original2x\""
+          }
+        }
+      ],
+      "defaults": {
+        "res_option": "\"Auto\""
+      }
+    },
+    {
+      "id": "ar_option",
+      "label": "Aspect Ratio",
+      "group": "Display",
+      "in": "graphics",
+      "choices": [
+        {
+          "label": "Widescreen",
+          "set": {
+            "ar_option": "\"Expand\""
+          }
+        },
+        {
+          "label": "Original 4:3",
+          "set": {
+            "ar_option": "\"Original\""
+          }
+        }
+      ],
+      "defaults": {
+        "ar_option": "\"Expand\""
+      }
+    },
+    {
+      "id": "wm_option",
+      "label": "Window Mode",
+      "group": "Display",
+      "in": "graphics",
+      "choices": [
+        {
+          "label": "Windowed",
+          "set": {
+            "wm_option": "\"Windowed\""
+          }
+        },
+        {
+          "label": "Fullscreen",
+          "set": {
+            "wm_option": "\"Fullscreen\""
+          }
+        }
+      ],
+      "defaults": {
+        "wm_option": "\"Windowed\""
+      }
+    },
+    {
+      "id": "frame_rate",
+      "label": "Frame Rate",
+      "group": "Display",
+      "in": "graphics",
+      "choices": [
+        {
+          "label": "Original",
+          "set": {
+            "rr_option": "\"Original\""
+          }
+        },
+        {
+          "label": "Display refresh",
+          "set": {
+            "rr_option": "\"Display\""
+          }
+        },
+        {
+          "label": "60 FPS",
+          "set": {
+            "rr_option": "\"Manual\"",
+            "rr_manual_value": "60"
+          }
+        },
+        {
+          "label": "120 FPS",
+          "set": {
+            "rr_option": "\"Manual\"",
+            "rr_manual_value": "120"
+          }
+        }
+      ],
+      "defaults": {
+        "rr_option": "\"Original\"",
+        "rr_manual_value": "60"
+      },
+      "help": "Interpolated presentation; native gameplay, menus and timers keep their original logic rate."
+    },
+    {
+      "id": "hd_effect_quality",
+      "label": "Effects Quality",
+      "group": "HD Graphics",
+      "in": "graphics",
+      "choices": [
+        {
+          "label": "Performance",
+          "set": {
+            "hd_effect_quality": "\"Performance\""
+          }
+        },
+        {
+          "label": "Balanced",
+          "set": {
+            "hd_effect_quality": "\"Balanced\""
+          }
+        },
+        {
+          "label": "High",
+          "set": {
+            "hd_effect_quality": "\"High\""
+          }
+        }
+      ],
+      "defaults": {
+        "hd_effect_quality": "\"Balanced\""
+      }
+    },
+    {
+      "id": "hd_textures",
+      "label": "HD Textures",
+      "group": "HD Models and Textures",
+      "in": "graphics",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "hd_textures": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "hd_textures": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "hd_textures": "true"
+      }
+    },
+    {
+      "id": "hd_carrie",
+      "label": "HD Carrie",
+      "group": "HD Models and Textures",
+      "in": "graphics",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "hd_carrie": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "hd_carrie": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "hd_carrie": "true"
+      }
+    },
+    {
+      "id": "hd_reinhardt",
+      "label": "HD Reinhardt",
+      "group": "HD Models and Textures",
+      "in": "graphics",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "hd_reinhardt": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "hd_reinhardt": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "hd_reinhardt": "true"
+      }
+    },
+    {
+      "id": "hd_skeletons",
+      "label": "HD Skeletons",
+      "group": "HD Models and Textures",
+      "in": "graphics",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "hd_skeletons": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "hd_skeletons": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "hd_skeletons": "true"
+      }
+    },
+    {
+      "id": "hd_skeleton_ape",
+      "label": "HD Giant Ape Skeleton",
+      "group": "HD Models and Textures",
+      "in": "graphics",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "hd_skeleton_ape": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "hd_skeleton_ape": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "hd_skeleton_ape": "true"
+      }
+    },
+    {
+      "id": "hd_malus",
+      "label": "HD Malus",
+      "group": "HD Models and Textures",
+      "in": "graphics",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "hd_malus": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "hd_malus": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "hd_malus": "true"
+      }
+    },
+    {
+      "id": "hd_intro_castle",
+      "label": "HD Opening Castle",
+      "group": "HD Models and Textures",
+      "in": "graphics",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "hd_intro_castle": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "hd_intro_castle": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "hd_intro_castle": "true"
+      }
+    },
+    {
+      "id": "hd_title_logo",
+      "label": "HD Title Artwork",
+      "group": "HD Models and Textures",
+      "in": "graphics",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "hd_title_logo": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "hd_title_logo": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "hd_title_logo": "true"
+      }
+    },
+    {
+      "id": "hd_grass",
+      "label": "Reactive Grass",
+      "group": "World",
+      "in": "graphics",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "hd_grass": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "hd_grass": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "hd_grass": "true"
+      }
+    },
+    {
+      "id": "hd_leaves",
+      "label": "Procedural Leaves",
+      "group": "World",
+      "in": "graphics",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "hd_leaves": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "hd_leaves": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "hd_leaves": "true"
+      }
+    },
+    {
+      "id": "hd_trees",
+      "label": "Bushy Trees",
+      "group": "World",
+      "in": "graphics",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "hd_trees": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "hd_trees": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "hd_trees": "true"
+      }
+    },
+    {
+      "id": "hd_particles",
+      "label": "Forest Particles",
+      "group": "World",
+      "in": "graphics",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "hd_particles": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "hd_particles": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "hd_particles": "true"
+      }
+    },
+    {
+      "id": "hd_water",
+      "label": "Enhanced Water",
+      "group": "World",
+      "in": "graphics",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "hd_water": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "hd_water": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "hd_water": "true"
+      }
+    },
+    {
+      "id": "hd_actor_shadows",
+      "label": "Soft Actor Shadows",
+      "group": "World",
+      "in": "graphics",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "hd_actor_shadows": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "hd_actor_shadows": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "hd_actor_shadows": "true"
+      }
+    },
+    {
+      "id": "hd_stage_shadows",
+      "label": "Stage Contact Shadows",
+      "group": "World",
+      "in": "graphics",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "hd_stage_shadows": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "hd_stage_shadows": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "hd_stage_shadows": "true"
+      }
+    },
+    {
+      "id": "hd_grass_density",
+      "label": "Grass Density",
+      "group": "World",
+      "in": "graphics",
+      "slider": {
+        "key": "hd_grass_density",
+        "min": 0,
+        "max": 100,
+        "step": 5,
+        "format": "%d"
+      },
+      "defaults": {
+        "hd_grass_density": "50"
+      }
+    },
+    {
+      "id": "hd_leaf_density",
+      "label": "Leaf Density",
+      "group": "World",
+      "in": "graphics",
+      "slider": {
+        "key": "hd_leaf_density",
+        "min": 0,
+        "max": 100,
+        "step": 5,
+        "format": "%d"
+      },
+      "defaults": {
+        "hd_leaf_density": "35"
+      }
+    },
+    {
+      "id": "hd_particle_density",
+      "label": "Particle Density",
+      "group": "World",
+      "in": "graphics",
+      "slider": {
+        "key": "hd_particle_density",
+        "min": 0,
+        "max": 100,
+        "step": 5,
+        "format": "%d"
+      },
+      "defaults": {
+        "hd_particle_density": "35"
+      }
+    },
+    {
+      "id": "hd_forest_mist",
+      "label": "Forest Mist",
+      "group": "World",
+      "in": "graphics",
+      "slider": {
+        "key": "hd_forest_mist",
+        "min": 0,
+        "max": 100,
+        "step": 5,
+        "format": "%d"
+      },
+      "defaults": {
+        "hd_forest_mist": "30"
+      }
+    },
+    {
+      "id": "hd_water_strength",
+      "label": "Water Strength",
+      "group": "World",
+      "in": "graphics",
+      "slider": {
+        "key": "hd_water_strength",
+        "min": 0,
+        "max": 100,
+        "step": 5,
+        "format": "%d"
+      },
+      "defaults": {
+        "hd_water_strength": "35"
+      }
+    },
+    {
+      "id": "hd_stage_shadow_strength",
+      "label": "Stage Shadow Strength",
+      "group": "World",
+      "in": "graphics",
+      "slider": {
+        "key": "hd_stage_shadow_strength",
+        "min": 0,
+        "max": 100,
+        "step": 5,
+        "format": "%d"
+      },
+      "defaults": {
+        "hd_stage_shadow_strength": "22"
+      }
+    },
+    {
+      "id": "hd_lighting",
+      "label": "Lighting Strength",
+      "group": "World",
+      "in": "graphics",
+      "slider": {
+        "key": "hd_lighting",
+        "min": 0,
+        "max": 100,
+        "step": 5,
+        "format": "%d"
+      },
+      "defaults": {
+        "hd_lighting": "30"
+      }
+    },
+    {
+      "id": "hd_bloom",
+      "label": "Bloom",
+      "group": "World",
+      "in": "graphics",
+      "slider": {
+        "key": "hd_bloom",
+        "min": 0,
+        "max": 100,
+        "step": 5,
+        "format": "%d"
+      },
+      "defaults": {
+        "hd_bloom": "20"
+      }
+    },
+    {
+      "id": "hd_ao",
+      "label": "Ambient Occlusion",
+      "group": "World",
+      "in": "graphics",
+      "slider": {
+        "key": "hd_ao",
+        "min": 0,
+        "max": 100,
+        "step": 5,
+        "format": "%d"
+      },
+      "defaults": {
+        "hd_ao": "30"
+      }
+    },
+    {
+      "id": "hd_mouse_camera",
+      "label": "Mouse Camera",
+      "group": "Camera",
+      "in": "graphics",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "hd_mouse_camera": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "hd_mouse_camera": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "hd_mouse_camera": "true"
+      }
+    },
+    {
+      "id": "hd_dpad_camera",
+      "label": "D-pad Camera",
+      "group": "Camera",
+      "in": "graphics",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "hd_dpad_camera": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "hd_dpad_camera": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "hd_dpad_camera": "true"
+      }
+    },
+    {
+      "id": "hd_camera_speed",
+      "label": "Camera Speed",
+      "group": "Camera",
+      "in": "graphics",
+      "slider": {
+        "key": "hd_camera_speed",
+        "min": 0,
+        "max": 100,
+        "step": 5,
+        "format": "%d"
+      },
+      "defaults": {
+        "hd_camera_speed": "50"
+      }
+    },
+    {
+      "id": "hd_upscale_budget",
+      "label": "Upscayl GPU Budget",
+      "group": "Texture Capture",
+      "in": "graphics",
+      "choices": [
+        {
+          "label": "Background",
+          "set": {
+            "hd_upscale_budget": "\"Background\""
+          }
+        },
+        {
+          "label": "Fast",
+          "set": {
+            "hd_upscale_budget": "\"Fast\""
+          }
+        },
+        {
+          "label": "AfterPlay",
+          "set": {
+            "hd_upscale_budget": "\"AfterPlay\""
+          }
+        }
+      ],
+      "defaults": {
+        "hd_upscale_budget": "\"Background\""
+      },
+      "help": "The bundled pack is always available; this controls work on missing textures only."
+    },
+    {
+      "id": "hd_capture",
+      "label": "Capture Missing Textures",
+      "group": "Texture Capture",
+      "in": "graphics",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "hd_capture": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "hd_capture": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "hd_capture": "true"
+      }
+    },
+    {
+      "id": "hd_capture_2d",
+      "label": "Capture HUD and 2D Assets",
+      "group": "Texture Capture",
+      "in": "graphics",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "hd_capture_2d": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "hd_capture_2d": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "hd_capture_2d": "true"
+      }
+    },
+    {
+      "id": "audio_buffer",
+      "label": "Audio Buffer",
+      "group": "Audio",
+      "in": "sound",
+      "choices": [
+        {
+          "label": "Low",
+          "set": {
+            "audio_buffer": "\"Low\""
+          }
+        },
+        {
+          "label": "Balanced",
+          "set": {
+            "audio_buffer": "\"Balanced\""
+          }
+        },
+        {
+          "label": "Stable",
+          "set": {
+            "audio_buffer": "\"Stable\""
+          }
+        }
+      ],
+      "defaults": {
+        "audio_buffer": "\"Balanced\""
+      }
+    },
+    {
+      "id": "main_volume",
+      "label": "Volume",
+      "group": "Audio",
+      "in": "sound",
+      "slider": {
+        "key": "main_volume",
+        "min": 0,
+        "max": 100,
+        "step": 5,
+        "format": "%d"
+      },
+      "defaults": {
+        "main_volume": "100"
+      }
+    },
+    {
+      "id": "bgm_volume",
+      "label": "Music Volume",
+      "group": "Audio",
+      "in": "sound",
+      "slider": {
+        "key": "bgm_volume",
+        "min": 0,
+        "max": 100,
+        "step": 5,
+        "format": "%d"
+      },
+      "defaults": {
+        "bgm_volume": "100"
+      }
+    }
+  ],
+  "saves": [
+    "{data}/saves"
+  ],
+  "folders": {
+    "game": [
+      {
+        "path": "{data}"
+      }
+    ],
+    "mods": [
+      {
+        "path": "{data}/mods"
+      }
+    ],
+    "logs": [
+      {
+        "path": "{data}/logs"
+      },
+      {
+        "path": "{data}/cache/rt64"
+      },
+      {
+        "path": "{data}/cache/hd"
+      }
+    ],
+    "hdcache": [
+      {
+        "path": "{data}/cache/hd"
+      }
+    ]
+  },
+  "actions": [
+    {
+      "id": "mods",
+      "label": "Open Mods Folder",
+      "open": "mods"
+    },
+    {
+      "id": "hdcache",
+      "label": "Open HD Cache",
+      "open": "hdcache"
+    }
+  ],
+  "exit_codes": {
+    "2": "Choose your supported Castlevania USA version 1.0 ROM and run setup again.",
+    "3": "The game could not access its data folder. Check that the launcher data location is writable."
+  },
+  "looks": {
+    "graphics_key": "api_option",
+    "in": "graphics"
+  }
+}
