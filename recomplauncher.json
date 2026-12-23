@@ -259,7 +259,7 @@
         }
       ],
       "defaults": {
-        "hd_effect_quality": "\"Balanced\""
+        "hd_effect_quality": "\"Performance\""
       }
     },
     {
@@ -581,7 +581,7 @@
         }
       ],
       "defaults": {
-        "hd_actor_shadows": "true"
+        "hd_actor_shadows": "false"
       }
     },
     {
@@ -604,7 +604,7 @@
         }
       ],
       "defaults": {
-        "hd_stage_shadows": "true"
+        "hd_stage_shadows": "false"
       }
     },
     {
@@ -716,7 +716,7 @@
         "format": "%d"
       },
       "defaults": {
-        "hd_lighting": "30"
+        "hd_lighting": "0"
       }
     },
     {
@@ -732,7 +732,7 @@
         "format": "%d"
       },
       "defaults": {
-        "hd_light_shafts": "40"
+        "hd_light_shafts": "0"
       }
     },
     {
@@ -764,7 +764,7 @@
         "format": "%d"
       },
       "defaults": {
-        "hd_ao": "30"
+        "hd_ao": "0"
       }
     },
     {

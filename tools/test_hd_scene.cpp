@@ -34,5 +34,8 @@ int main(){
  assert(float(length(RT64::HD::receiverShadowVelocity(float3(3,4,5),float3(3,4,5),receiver)))==0);
  assert(float(length(RT64::HD::receiverShadowVelocity(float3(3.1f,4,5),float3(3,4,5),receiver)-float3(.1f,0,0)))<1e-5f);
  assert(float(length(RT64::HD::receiverShadowVelocity(float3(30,4,5),float3(3,4,5),receiver)))==0);
+ assert(float(length(RT64::HD::receiverShadowVelocity(float3(3.1f,4,5.2f),float3(3,4,5),receiver)-float3(.1f,0,0)))<1e-5f);
+ auto slope=normalize(float3(0,.5f,1));auto tangent=RT64::HD::receiverShadowVelocity(float3(.2f,.3f,.2f),float3(0,0,0),float4x4::identity(),slope);
+ assert(std::abs(float(dot(tangent,slope)))<1e-6f);
  std::puts("Scene lighting PASS: model-view camera interpolation, aspect correction and relative light agree");
 }

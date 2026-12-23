@@ -1,5 +1,7 @@
 <p align="center"><img src="assets/castlevania-logo.png" width="560" alt="Castlevania 64"></p>
 <h1 align="center">Castlevania 64 HD Recomp | 2.0.3</h1>
+
+> Local development update after 2.0.3: [graphics stability and slowdown fallback](docs/graphics-stability-fallback.md) uses Performance quality and disables experimental lighting/shadows by default. Published 2.0.3 release notes below describe that release.
 <p align="center"><b>SPACEFARER RETRO REMASTERS</b><br>A native PC recompilation. A detailed HD presentation. The original adventure.</p>
 <p align="center"><a href="https://github.com/spacefarergames/CV64-Recomp/releases/latest"><b>DOWNLOAD FOR WINDOWS x64</b></a> | <a href="#gallery">Screenshots</a> | <a href="docs/CHANGELOG-2.0.3.md">What's new</a> | <a href="BUILDING.md">Build from source</a></p>
 

@@ -8,6 +8,7 @@
 #include "ultramodern/config.hpp"
 #include "ultramodern/files.hpp"
 #include "librecomp/config.hpp"
+#include "librecomp/game.hpp"
 #include "util/file.h"
 #include <filesystem>
 #include <fstream>
@@ -288,13 +289,13 @@ void banjo::init_config() {
 
     auto &graphics_config = recompui::config::create_graphics_tab();
     add_graphics_options(graphics_config);
-    graphics_config.add_percent_number_option("hd_lighting", "Dynamic Lighting", "Stable world lighting with a soft player-following fill light, reconstructed from matching scene depth. Zero restores original lighting.", 30.0);
-    graphics_config.add_percent_number_option("hd_light_shafts", "Atmospheric Light Shafts", "Depth-occluded sun/moon beams in supported outdoor stages. Uses rasterized scene depth, follows the camera and native clock, and scales with HD Effects Quality. Zero disables. Off-screen occluders are unavailable.", 40.0);
+    graphics_config.add_percent_number_option("hd_lighting", "Dynamic Lighting", "Stable world lighting with a soft player-following fill light, reconstructed from matching scene depth. Disabled by default for stable native lighting; enable to experiment.", 0.0);
+    graphics_config.add_percent_number_option("hd_light_shafts", "Atmospheric Light Shafts", "Depth-occluded sun/moon beams in supported outdoor stages. Uses rasterized scene depth, follows the camera and native clock, and scales with HD Effects Quality. Zero disables. Experimental and off by default. Independent of shadow direction; off-screen occluders are unavailable.", 0.0);
     graphics_config.add_percent_number_option("hd_bloom", "Bloom", "Soft glow around bright pixels. Set to zero to disable.", 20.0);
-    graphics_config.add_percent_number_option("hd_shadows", "Real-time Contact Shadows", "Stable local depth contact shading near visible surfaces. Planar actor/stage shadows supply silhouettes independently. Set to zero to disable.", 35.0);
-    graphics_config.add_percent_number_option("hd_ao", "Ambient Occlusion", "Subtle creases and contact shading using existing depth samples. No additional full-screen pass. Zero disables AO.", 30.0);
+    graphics_config.add_percent_number_option("hd_shadows", "Real-time Contact Shadows", "Stable local depth contact shading near visible surfaces. Planar actor/stage shadows supply silhouettes independently. Experimental and off by default.", 0.0);
+    graphics_config.add_percent_number_option("hd_ao", "Ambient Occlusion", "Subtle creases and contact shading using existing depth samples. No additional full-screen pass. Disabled by default to avoid depth-related shimmer and GPU overhead.", 0.0);
     const std::vector<recomp::config::ConfigOptionEnumOption> effects = {{0,"Performance","Performance"},{1,"Balanced","Balanced"},{2,"High","High"}};
-    graphics_config.add_enum_option("hd_effect_quality", "HD Effects Quality", "Balanced reduces bloom, light-shaft and shadow sampling. Performance lowers GPU cost further. High uses more samples.", effects, uint32_t(1));
+    graphics_config.add_enum_option("hd_effect_quality", "HD Effects Quality", "Balanced reduces bloom, light-shaft and shadow sampling. Performance lowers GPU cost further. High uses more samples. Performance is the stable default.", effects, uint32_t(0));
     graphics_config.add_bool_option("hd_leaves", "Procedural Leaves", "Add small animated leaf clusters to reviewed leafy side surfaces. Roots follow the native mesh transform.", true);
     graphics_config.add_percent_number_option("hd_leaf_density", "Leaf Density", "Amount of bounded procedural leaf detail on leafy side surfaces.", 35.0);
     graphics_config.add_percent_number_option("hd_forest_mist", "Forest Ground Mist", "Slow, soft terrain-anchored mist layers in the Forest of Silence. Depth tested and drawn before the HUD; bounded quality-dependent geometry. Zero disables.", 30.0);
@@ -307,13 +308,13 @@ void banjo::init_config() {
     graphics_config.add_bool_option("hd_title_logo", "HD Title Logo", "High-resolution Castlevania Recompiled artwork with the original title placement and fade.", true);
     graphics_config.add_bool_option("hd_malus", "HD Malus", "HD body using the native animation. Opening-scene hands, violin, bow and alternate props remain native to preserve their precise grip and timing.", true);
     graphics_config.add_bool_option("hd_skeleton_ape", "HD Giant Ape Skeleton", "Detailed Forest boss using native per-part animations and lighting. Original club, collisions, attacks and limb-break logic remain native.", true);
-    graphics_config.add_bool_option("hd_stage_shadows", "Stage Planar Shadows", "Soft directional shadows from opaque stage walls and architecture onto visible level surfaces. Excludes actors, props, foliage, water and menus; no ray tracing.", true);
+    graphics_config.add_bool_option("hd_stage_shadows", "Stage Planar Shadows", "Soft directional shadows from opaque stage walls and architecture onto visible level surfaces. Excludes actors, props, foliage, water and menus; no ray tracing. Experimental and off by default because visible-geometry coverage can change with the camera.", false);
     graphics_config.add_percent_number_option("hd_stage_shadow_strength", "Stage Shadow Strength", "Strength of bounded planar architecture shadows. Zero disables.", 22.0);
     graphics_config.add_bool_option("hd_skeletons", "HD Skeletons", "Replace regular skeleton warriors with the detailed model using native bone animations. Original weapons and boss models are retained.", true);
     graphics_config.add_bool_option("hd_mouse_camera", "Mouse Camera", "Mouse orbit input runs before the native camera obstruction solver. Preserves normal, action and boss camera modes. Adjust sensitivity with Camera Rotation Speed.", true);
     graphics_config.add_bool_option("hd_dpad_camera", "D-Pad Camera", "Use the D-pad to orbit the current camera mode. R recenters the added orbit offset; menu D-pad controls remain available.", true);
     graphics_config.add_percent_number_option("hd_camera_speed", "Camera Rotation Speed", "Rotation speed for mouse and D-pad orbit input.", 50.0);
-    graphics_config.add_bool_option("hd_actor_shadows", "Soft Actor Shadows", "Animated planar silhouette shadows for characters and actors on visible receiving ground. Clipped to level surfaces; uses rasterization without ray tracing.", true);
+    graphics_config.add_bool_option("hd_actor_shadows", "Soft Actor Shadows", "Animated planar silhouette shadows for characters and actors on visible receiving ground. Clipped to level surfaces; uses rasterization without ray tracing. Experimental and off by default.", false);
     graphics_config.add_percent_number_option("hd_actor_shadow_softness", "Actor Shadow Softness", "Softness of projected actor silhouettes; shadows soften as actors rise above the receiving surface.", 45.0);
     graphics_config.add_percent_number_option("hd_actor_shadow_strength", "Actor Shadow Strength", "Opacity of projected character and actor shadows.", 32.0);
     graphics_config.add_bool_option("hd_trees", "Volumetric Trees", "Layer wind-animated, alpha-cutout canopy cards on reviewed tree sprites. Uses their HD foliage texture, bounded geometry and distance fading. Leaf Density controls canopy richness.", true);
@@ -354,6 +355,19 @@ void banjo::init_config() {
     recompui::config::create_mods_tab();
 
     recompui::config::finalize();
+    // Apply the stability fallback once to existing configurations too. A marker
+    // preserves later deliberate opt-ins instead of resetting them every launch.
+    const auto stabilityMarker=recomp::get_config_path()/"hd-stability-defaults-v1";
+    if(!std::filesystem::exists(stabilityMarker)) {
+        auto& stable=recompui::config::get_graphics_config();
+        std::error_code ec;
+        const auto original=recomp::get_config_path()/"graphics.json";
+        if(std::filesystem::exists(original))std::filesystem::copy_file(original,recomp::get_config_path()/"graphics.before-stability-v1.json",std::filesystem::copy_options::none,ec);
+        for(const auto* key:{"hd_lighting","hd_light_shafts","hd_shadows","hd_ao"})stable.update_option_value(key,0.0);
+        for(const auto* key:{"hd_actor_shadows","hd_stage_shadows"})stable.update_option_value(key,false);
+        stable.update_option_value("hd_effect_quality",uint32_t(0));
+        if(stable.save_config()){std::ofstream marker(stabilityMarker);marker<<"1\n";}
+    }
     apply_hd_options();
     applyAudio();
 

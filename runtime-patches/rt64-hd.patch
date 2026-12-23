@@ -347,7 +347,7 @@
 +#include <unordered_map>
 +namespace RT64 { namespace HD {
 +void startActorAssetPreload();
-+inline std::atomic<float> lightShafts{0.40f};
++inline std::atomic<float> lightShafts{0.0f};
 +inline std::atomic<float> forestMist{0.30f}, floorReflections{0.22f}, wetGround{0.25f};
 +inline std::atomic<bool> skeletonModel{true},skeletonApeModel{true},malusModel{true},castleModel{true},titleLogoModel{true};
 +// Native Carrie is about 14 units tall (142-unit mesh at 0.1 scale).
@@ -355,13 +355,13 @@
 +inline std::atomic<bool> extendedDrawDistance{true};
 +inline std::atomic<bool> mouseCamera{true},dpadCamera{true};
 +inline std::atomic<float> cameraOrbitSpeed{0.5f};
-+inline std::atomic<bool> actorShadows{true},stageShadows{true};
++inline std::atomic<bool> actorShadows{false},stageShadows{false};
 +inline std::atomic<float> stageShadowStrength{0.22f};
 +inline std::atomic<float> actorShadowSoftness{0.45f}, actorShadowStrength{0.32f};
 +inline std::atomic<float> reinhardtBrightness{0.8f};
 +inline std::atomic<bool> carrieModel{true}, reinhardtModel{true}, trees{true};
-+inline std::atomic<float> bloom{0.20f}, lighting{0.30f}, shadows{0.35f}, ao{0.30f}, waterStrength{0.35f};
-+inline std::atomic<unsigned> effectQuality{1}, audioBufferMs{50};
++inline std::atomic<float> bloom{0.20f}, lighting{0.0f}, shadows{0.0f}, ao{0.0f}, waterStrength{0.35f};
++inline std::atomic<unsigned> effectQuality{0}, audioBufferMs{50};
 +inline std::atomic<bool> capture{true}, capture2D{true}, textures{true}, grass{true}, particles{true}, leaves{true}, water{true}, framebuffers{true}, gameplay{false};
 +inline std::atomic<uint64_t> lastPresentMs{0}, backgroundPauseUntilMs{0};
 +inline std::atomic<float> presentFrameMs{0};
@@ -508,7 +508,7 @@
 +} }
 --- /dev/null
 +++ b/src/common/rt64_hd_scene.h
-@@ -0,0 +1,30 @@
+@@ -0,0 +1,33 @@
 +#pragma once
 +#include "rt64_hlslpp.h"
 +#include <cmath>
@@ -523,10 +523,13 @@
 +}
 +// Shadow grids can switch receiver-local matrices without moving in world space.
 +// History lives in world space and only its displacement uses the current basis.
-+inline hlslpp::float3 receiverShadowVelocity(hlslpp::float3 current,hlslpp::float3 previous,const hlslpp::float4x4& toLocal) {
-+    const auto delta=current-previous;
++inline hlslpp::float3 receiverShadowVelocity(hlslpp::float3 current,hlslpp::float3 previous,const hlslpp::float4x4& toLocal,hlslpp::float3 receiverNormal=hlslpp::float3(0,0,1)) {
++    auto delta=current-previous;
 +    const float length2=float(hlslpp::dot(delta,delta));
 +    if(!std::isfinite(length2)||length2>=1.f)return hlslpp::float3(0,0,0);
++    // Interpolate only within the current receiving plane. A previous step or
++    // slope must never pull a shadow above/below the current geometry.
++    delta-=receiverNormal*hlslpp::dot(delta,receiverNormal);
 +    return hlslpp::mul(hlslpp::float4(delta,0),toLocal).xyz;
 +}
 +inline bool makeSceneCameraRelative(hlslpp::float4x4& inverse,hlslpp::float3& light) {
@@ -1267,11 +1270,10 @@
          std::vector<Projection> projections;
 --- /dev/null
 +++ b/src/hle/rt64_hd_actor_shadows.h
-@@ -0,0 +1,135 @@
+@@ -0,0 +1,134 @@
 +#pragma once
 +#include "rt64_workload.h"
 +#include "common/rt64_hd_effects.h"
-+#include "common/rt64_hd_atmosphere.h"
 +#include "common/rt64_hd_actor_scene.h"
 +#include "common/rt64_hd_planar_shadow.h"
 +#include "common/rt64_hd_shadow_stability.h"
@@ -1298,8 +1300,8 @@
 +            const auto& projection=pair.projections[pi];const auto t=projection.transformsIndex;Camera camera{};bool have=false;
 +            if(projection.type==Projection::Type::Perspective)for(const auto& entry:workload.physicalAddressTransformMap)if(entry.second==t&&readCamera(entry.first,camera)){have=true;break;}
 +            hlslpp::float4x4 inverseView=hlslpp::float4x4::identity();hlslpp::float3 eye(0,0,0);
-+            if(have){shadowMap=camera.map;const auto atmosphere=atmosphereProfile(camera.map,camera.minutes);
-+                if(atmosphere.strength>0 && lightShafts.load()>0)shadowDirection=-atmosphere.direction;
++            if(have){shadowMap=camera.map;
++                // Shafts are independent scattering; they never rotate projected shadows.
 +                const auto& m=camera.view;inverseView=hlslpp::inverse(hlslpp::float4x4(m[0],m[1],m[2],m[3],m[4],m[5],m[6],m[7],m[8],m[9],m[10],m[11],m[12],m[13],m[14],m[15]));eye=hlslpp::mul(hlslpp::float4(0,0,0,1),inverseView).xyz;}
 +            std::map<unsigned,hlslpp::float4x4> matrices;
 +            static thread_local std::array<hlslpp::float3,65536> transformed;
@@ -1372,7 +1374,7 @@
 +                for(const auto* floor:nearby){const auto z=shadowReceiverHeight(floor->p,px,py);if(z&&std::abs(*z-pz)<.035f){receives[index]=true;pz=*z;break;}}
 +                const hlslpp::float3 worldPoint=hlslpp::float3(px,py,pz)+normal*stableShadowBias(distance);
 +                hlslpp::float3 p=hlslpp::mul(hlslpp::float4(worldPoint,1),toLocal).xyz;local.push_back(worldPoint);
-+                const auto velocity=interpolate?receiverShadowVelocity(worldPoint,history.p[index],toLocal):hlslpp::float3(0,0,0);
++                const auto velocity=interpolate?receiverShadowVelocity(worldPoint,history.p[index],toLocal,normal):hlslpp::float3(0,0,0);
 +                d.posFloats.insert(d.posFloats.end(),{float(p.x),float(p.y),float(p.z)});d.velFloats.insert(d.velFloats.end(),{float(velocity.x),float(velocity.y),float(velocity.z)});d.tcFloats.insert(d.tcFloats.end(),{0,0});d.tcVelFloats.insert(d.tcVelFloats.end(),{0,0});
 +                d.normColBytes.insert(d.normColBytes.end(),{0,0,0,uint8_t(std::clamp(mask[index]*opacity*255,0.0f,255.0f))});d.worldIndices.push_back(receiver->world);d.viewProjIndices.push_back(receiver->t);d.fogIndices.push_back(0);d.lightIndices.push_back(0);d.lightCounts.push_back(0);d.lookAtIndices.push_back(0);
 +                if(debugPositions){auto clip=hlslpp::mul(hlslpp::mul(hlslpp::float4(p,1),d.worldTransforms[receiver->world]),d.viewProjTransforms[receiver->t]);d.posTransformed.push_back(clip);const auto& vp=d.rspViewports[receiver->t];float w=std::abs(float(clip.w))<1e-6f?1e-6f:float(clip.w);d.posScreen.push_back(clip.xyz/hlslpp::float3(w,-w,w)*vp.scale+vp.translate);}else{d.posTransformed.emplace_back(0,0,0,1);d.posScreen.emplace_back(0,0,0);}
@@ -1661,7 +1663,7 @@
 +} }
 --- /dev/null
 +++ b/src/hle/rt64_hd_grass.h
-@@ -0,0 +1,602 @@
+@@ -0,0 +1,614 @@
 +#pragma once
 +#include "common/rt64_hd_foliage_range.h"
 +#include "common/rt64_hd_foliage_texel.h"
@@ -1762,8 +1764,8 @@
 +    uint32_t anchorChecks=0;
 +    const unsigned quality=effectQuality.load();
 +    const uint32_t tuftBudget = uint32_t((quality==0?1000:quality==1?1800:2500)+grassDensity.load()*(quality==0?3000:quality==1?5000:9000));
-+    const uint32_t leafBudget=uint32_t(100+leafDensity.load()*650);
-+    const uint32_t treeBudget=uint32_t(60+leafDensity.load()*180);
++    const uint32_t leafBudget=uint32_t((quality==0?80:100)+leafDensity.load()*(quality==0?300:650));
++    const uint32_t treeBudget=uint32_t((quality==0?40:60)+leafDensity.load()*(quality==0?100:180));
 +    const uint32_t moteBudget = uint32_t(8+particleDensity.load()*56);
 +    const float spacing = 0.34f-grassDensity.load()*0.20f;
 +    std::unordered_set<uint64_t> cells;
@@ -1978,15 +1980,24 @@
 +                    // Reuse the immutable triangle lattice. Wind, player bending,
 +                    // palette shading and camera culling still update every frame.
 +                    struct GridRoot {hlslpp::float3 local;float u,v;uint32_t hash;int gx,gy;};
-+                    struct GridEntry {std::array<hlslpp::float3,3> local{};float spacing=0;int x0=0,x1=-1,y0=0,y1=-1;uint32_t limit=0;std::vector<GridRoot> roots;};
++                    struct GridEntry {std::array<hlslpp::float3,3> local{};float spacing=0;int x0=0,x1=-1,y0=0,y1=-1;uint32_t limit=0;float lastUsed=-10;std::vector<GridRoot> roots;};
 +                    static std::unordered_map<uint64_t,GridEntry> grids;
 +                    static size_t cachedCapacity=0;
-+                    if(grids.size()>2048 || cachedCapacity>200000) {grids.clear();cachedCapacity=0;}
++                    static float lastPrune=-10;
++                    if((grids.size()>2048 || cachedCapacity>200000) && time-lastPrune>.5f) {
++                        // Evict old lattices individually. Clearing every grid at
++                        // once caused rebuild bursts when the camera exposed new terrain.
++                        std::vector<std::pair<float,uint64_t>> oldest;oldest.reserve(grids.size());
++                        for(const auto& entry:grids)oldest.emplace_back(entry.second.lastUsed,entry.first);
++                        std::sort(oldest.begin(),oldest.end());
++                        for(const auto& entry:oldest){if(grids.size()<=1536&&cachedCapacity<=160000)break;auto it=grids.find(entry.second);cachedCapacity-=it->second.roots.capacity();grids.erase(it);}
++                        lastPrune=time;
++                    }
 +                    const int x0=int(std::floor(minX/localSpacing)),x1=int(std::floor(maxX/localSpacing));
 +                    const int y0=int(std::floor(minY/localSpacing)),y1=int(std::floor(maxY/localSpacing));
 +                    if(x1<x0 || y1<y0)continue;
 +                    const uint32_t cellLimit=uint32_t(std::min<uint64_t>(uint64_t(x1-x0+1)*uint64_t(y1-y0+1),70000-testedCells));
-+                    auto& grid=grids[(uint64_t(triangleSeed)<<32)^turfHash^uint64_t(drop)];
++                    auto& grid=grids[(uint64_t(triangleSeed)<<32)^turfHash^uint64_t(drop)];grid.lastUsed=time;
 +                    bool same=grid.spacing==localSpacing && grid.x0==x0 && grid.x1==x1 && grid.y0==y0 && grid.y1==y1 && grid.limit==cellLimit;
 +                    for(int k=0;k<3 && same;++k)for(int axis=0;axis<3;++axis)same=same && float(grid.local[k][axis])==float(local[k][axis]);
 +                    if(!same) {
@@ -2011,6 +2022,9 @@
 +                    testedCells+=cellLimit;
 +                    for(const auto& cached:grid.roots) {
 +                        const auto h=cached.hash;const auto gx=cached.gx,gy=cached.gy;
++                        // Stable spatial thinning in Performance mode; roots never
++                        // move or depend on frame number/camera orientation.
++                        if(quality==0&&leaf&&!tree&&(h&1u))continue;
 +                        const float u=cached.u,vv=cached.v;
 +                        const auto localRoot=cached.local+localNormal*(0.006f/modelScale);
 +                        const hlslpp::float3 root=hlslpp::mul(hlslpp::float4(localRoot,1),localToWorld).xyz;
@@ -4284,11 +4298,11 @@
 +        pushConstants.invProjection = p.invProjection;
 +        pushConstants.depthViewport = p.depthViewport;
 +        const auto atmosphere=HD::atmosphereProfile(p.atmosphereMap,p.atmosphereMinutes);
-+        const auto source=HD::projectAtmosphereSource(p.invProjection,atmosphere.direction);
++        HD::AtmosphereSource source;
++        if(p.depthTexture && p.worldLighting && !atmosphere.suppressed && atmosphere.strength>0 && HD::lightShafts.load()>0)source=HD::projectAtmosphereSource(p.invProjection,atmosphere.direction);
 +        const float shaftStrength=p.depthTexture && p.worldLighting && !atmosphere.suppressed ? HD::lightShafts.load()*atmosphere.strength*source.visibility : 0;
 +        pushConstants.lightSourceUV=source.uv;
 +        pushConstants.hasDepth|=(shaftStrength>0 ? 1u : 0u)<<4;
-+        pushConstants.hasDepth|=(p.worldLighting && atmosphere.strength>0 && HD::lightShafts.load()>0 ? 1u : 0u)<<5;
 +        // World reconstruction is already in meters (scale 1). Reuse that lane
 +        // for full-precision strength; max(scale,1) remains exactly one.
 +        if(p.worldLighting)pushConstants.depthViewport.x=std::clamp(shaftStrength,0.f,1.f);
@@ -4416,7 +4430,7 @@
      gammaCorrectedColor.rgb *= max(1.0f - outsideBorder.x - outsideBorder.y, 0.0f);
      gammaCorrectedColor.a = 1.0f;
      return gammaCorrectedColor;
-@@ -32,10 +34,217 @@
+@@ -32,10 +34,216 @@
      return SampleInput(uvTexspace / gConstants.textureResolution);
  }
  
@@ -4569,7 +4583,7 @@
 +                    }
 +                    color.rgb*=1-aoStrength*saturate(ao*0.65f)*0.55f;
 +                }
-+                float3 light=depthMode==2?normalize((gConstants.hasDepth&32)!=0?float3(-.60f,-.10f,.25f):float3(-0.45f,0.30f,0.80f)):normalize(float3(-0.45f,0.65f,0.75f));
++                float3 light=depthMode==2?normalize(float3(-0.45f,0.30f,0.80f)):normalize(float3(-0.45f,0.65f,0.75f));
 +                float diffuse=saturate(dot(n,light));
 +                float fill=0;
 +                if(depthMode==2) {
@@ -4581,7 +4595,6 @@
 +                // No time-based sun sweep: standing still does not pulse the scene.
 +                float factor=1+lightStrength*((diffuse-0.45f)*0.35f+fill*0.75f);
 +                color.rgb*=factor*lerp(float3(1,1,1),float3(1.04f,1.01f,0.96f),lightStrength*fill);
-+                color.rgb*=lerp(float3(1,1,1),lerp(float3(.82f,.90f,1.04f),float3(1.03f,1.f,.94f),gConstants.depthViewport.y),((gConstants.hasDepth&32)!=0 ? lightStrength*diffuse*.26f : 0));
 +                if (gConstants.shadowStrength > 0) {
 +                    float occlusion = 0;
 +                    // Symmetric local contact shading avoids a screen-light vector
