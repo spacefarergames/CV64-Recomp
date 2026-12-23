@@ -365,6 +365,52 @@
 +} // namespace HD
 +} // namespace RT64
 --- /dev/null
++++ b/src/common/rt64_hd_foliage_texel.h
+@@ -0,0 +1,24 @@
++#pragma once
++#include <array>
++#include <cstdint>
++namespace RT64 { namespace HD {
++// Decode native TMEM without assuming that every green material is CI/RGBA16.
++inline std::array<uint8_t,4> foliageTexel(const uint8_t* memory,unsigned fmt,unsigned size,unsigned tmem,unsigned line,unsigned palette,unsigned tlut,unsigned x,unsigned y) {
++    if(!memory||!line||fmt==1||size>3)return {0,0,0,0};
++    const bool indexed=tlut==0x8000||tlut==0xc000,rgba32=fmt==0&&size==3;
++    const unsigned mask=indexed||rgba32?2047:4095;
++    const unsigned relative=y*line*8+((x<<(rgba32?2:size))>>1);
++    const auto read=[&](unsigned offset,unsigned upper=0){return memory[(((tmem*8+offset)^((y&1)?4:0))&mask)|upper];};
++    const auto rgba16=[](unsigned value){const auto c=[](unsigned v){return uint8_t((v<<3)|(v>>2));};return std::array<uint8_t,4>{c((value>>11)&31),c((value>>6)&31),c((value>>1)&31),uint8_t(value&1?255:0)};};
++    const uint8_t first=read(relative),second=read(relative+1),nibble=(first>>((x&1)?0:4))&15;
++    if(indexed){unsigned index=size==0?palette*16+nibble:first,address=2048+index*8;unsigned value=(unsigned(memory[address&4095])<<8)|memory[(address+1)&4095];if(tlut==0x8000)return rgba16(value);return {uint8_t(value>>8),uint8_t(value>>8),uint8_t(value>>8),uint8_t(value)};}
++    if(rgba32)return {first,second,read(relative,2048),read(relative+1,2048)};
++    if(fmt==0&&size==2)return rgba16((unsigned(first)<<8)|second);
++    if(size==0){if(fmt==3){unsigned v=nibble&14;uint8_t intensity=uint8_t((v<<4)|(v<<1)|(v>>2));return {intensity,intensity,intensity,uint8_t(nibble&1?255:0)};}uint8_t v=fmt==2?uint8_t(palette*16+nibble):uint8_t(nibble*17);return {v,v,v,v};}
++    if(size==1){uint8_t intensity=fmt==3?uint8_t((first>>4)*17):first,alpha=fmt==3?uint8_t((first&15)*17):first;return {intensity,intensity,intensity,alpha};}
++    if(fmt==3&&size==2)return {first,first,first,second};
++    return {0,0,0,0};
++}
++inline bool foliageGreenPixel(float red,float green,float blue){return green>10&&green>red*1.04f&&green>blue*1.10f;}
++inline bool foliageActorOwner(unsigned owner){return owner>=0x70&&owner<0x129;}
++} }
+--- /dev/null
++++ b/src/common/rt64_hd_material_profile.h
+@@ -0,0 +1,16 @@
++#pragma once
++#include <filesystem>
++#include <fstream>
++#include <string>
++#include <json/json.hpp>
++namespace RT64 { namespace HD {
++inline bool validMaterialHint(const std::string& key,const nlohmann::json& value){
++    if(key.size()!=16||key.find_first_not_of("0123456789abcdefABCDEF")!=std::string::npos||!value.is_string())return false;
++    const auto kind=value.get<std::string>();return kind=="none"||kind=="turf"||kind=="leaves"||kind=="tree"||kind=="water"||kind=="stone";
++}
++inline bool mergeMaterialProfile(const std::filesystem::path& path,nlohmann::json& merged){
++    try{std::ifstream file(path);if(!file)return false;auto layer=nlohmann::json::parse(file);if(!layer.is_object())return false;
++        for(auto entry=layer.begin();entry!=layer.end();++entry)if(validMaterialHint(entry.key(),entry.value()))merged[entry.key()]=entry.value();return true;
++    }catch(const nlohmann::json::exception&){return false;}
++}
++} }
+--- /dev/null
 +++ b/src/common/rt64_hd_planar_shadow.h
 @@ -0,0 +1,31 @@
 +#pragma once
@@ -1456,9 +1502,11 @@
 +} }
 --- /dev/null
 +++ b/src/hle/rt64_hd_grass.h
-@@ -0,0 +1,608 @@
-+#include "common/rt64_hd_foliage_range.h"
+@@ -0,0 +1,602 @@
 +#pragma once
++#include "common/rt64_hd_foliage_range.h"
++#include "common/rt64_hd_foliage_texel.h"
++#include "common/rt64_hd_material_profile.h"
 +#include "common/rt64_hd_effects.h"
 +#include "common/rt64_hd_carrie_pose.h"
 +#include "common/rt64_hd_composition.h"
@@ -1496,17 +1544,16 @@
 +#else
 +        std::getenv("CV64_HD_ROOT");
 +#endif
-+    if(!root)return;
-+    pending=std::async(std::launch::async,[path=std::filesystem::path(root)/"materials.json"]() -> std::optional<Materials> {
++    const auto path=root?std::filesystem::path(root)/"materials.json":std::filesystem::path("hd/materials.json");
++    pending=std::async(std::launch::async,[path]() -> std::optional<Materials> {
 +        Materials updated;
 +        try {
-+            std::ifstream f(path);auto j=nlohmann::json::object();
-+            if(f)j=nlohmann::json::parse(f);
-+            // Reviewed CV64 environment hints override colour-only guesses.
-+            for(const auto& overridePath : {std::filesystem::path("assets/hd-material-overrides.json"),path.parent_path()/"material-overrides.json"}) {
-+                std::ifstream overrideFile(overridePath);
-+                if(overrideFile){auto overrides=nlohmann::json::parse(overrideFile);j.update(overrides);}
-+            }
++            auto j=nlohmann::json::object();
++            mergeMaterialProfile(path,j);
++            // Release-wide hints refresh existing installations too; explicit
++            // player overrides remain last. A bad layer cannot erase the rest.
++            for(const auto& profile : {std::filesystem::path("assets/hd-materials.json"),std::filesystem::path("assets/hd-material-overrides.json"),path.parent_path()/"material-overrides.json"})
++                mergeMaterialProfile(profile,j);
 +            for(auto i=j.begin();i!=j.end();++i) {
 +                const auto kind=i.value().get<std::string>();
 +                updated.emplace(std::stoull(i.key(),nullptr,16),kind=="turf"?1:kind=="leaves"?2:kind=="water"?3:kind=="tree"?4:kind=="stone"?5:0);
@@ -1530,20 +1577,9 @@
 +    if(turfColors.count(hash)||!width||!height)return;
 +    if(turfColors.size()>512)turfColors.clear();
 +    auto& image=turfColors[hash];
-+    const auto read=[&](unsigned address,unsigned y){return bytes[((address&4095)^((y&1)?4:0))&4095];};
-+    const auto color16=[](unsigned c){return std::array<uint8_t,3>{uint8_t(((c>>11)&31)*255/31),uint8_t(((c>>6)&31)*255/31),uint8_t(((c>>1)&31)*255/31)};};
 +    for(unsigned y=0;y<64;++y)for(unsigned x=0;x<64;++x) {
-+        unsigned yy=y%height,xx=x%width,addr=tile.tmem*8+yy*tile.line*8;
-+        std::array<uint8_t,3> rgb{45,70,25};uint8_t alpha=255;
-+        if(tile.fmt==G_IM_FMT_CI) {
-+            unsigned index=tile.siz==G_IM_SIZ_4b?((read(addr+xx/2,yy)>>((xx&1)?0:4))&15)+tile.palette*16:read(addr+xx,yy);
-+            unsigned pos=2048+index*8,c=(unsigned(bytes[pos])<<8)|bytes[pos+1];rgb=color16(c);alpha=(c&1)?255:0;
-+        } else if(tile.fmt==G_IM_FMT_RGBA && tile.siz==G_IM_SIZ_16b) {
-+            unsigned c=(unsigned(read(addr+xx*2,yy))<<8)|read(addr+xx*2+1,yy);rgb=color16(c);alpha=(c&1)?255:0;
-+        } else {
-+            unsigned v=tile.siz==G_IM_SIZ_4b?((read(addr+xx/2,yy)>>((xx&1)?0:4))&15)*17:read(addr+xx,yy);rgb={uint8_t(v),uint8_t(v),uint8_t(v)};
-+        }
-+        image.pixels[y*64+x]=rgb;image.alpha[y*64+x]=alpha;
++        const auto sample=foliageTexel(bytes,tile.fmt,tile.siz,tile.tmem,tile.line,tile.palette,tlut,x%width,y%height);
++        image.pixels[y*64+x]={sample[0],sample[1],sample[2]};image.alpha[y*64+x]=sample[3];
 +    }
 +}
 +struct GrassBend { float x=0, y=0, flat=0, last=0; };
@@ -1698,7 +1734,7 @@
 +                    const uint16_t sourceWorld=data.worldIndices[data.faceIndices[firstFace+tr*3]];
 +                    if(sourceWorld>=data.worldTransformGroups.size())continue;
 +                    const auto ownerGroup=data.worldTransformGroups[sourceWorld];
-+                    if(ownerGroup<data.transformGroups.size()&&playerOwner(data.transformGroups[ownerGroup].matrixId))continue;
++                    if(ownerGroup<data.transformGroups.size()&&foliageActorOwner((data.transformGroups[ownerGroup].matrixId>>16)&4095))continue;
 +                    auto localToWorld=hlslpp::mul(data.worldTransforms[sourceWorld],data.viewTransforms[t]);
 +                    const auto inverseScale=hlslpp::float4x4(1/renderScale,0,0,0,0,1/renderScale,0,0,0,0,1/renderScale,0,0,0,0,1);
 +                    localToWorld=hlslpp::mul(hlslpp::mul(localToWorld,inverseScale),invView);
@@ -1846,6 +1882,10 @@
 +                            float texV=uv[0][1]+(uv[1][1]-uv[0][1])*u+(uv[2][1]-uv[0][1])*vv;
 +                            int sx=int(std::floor(texU))&63,sy=int(std::floor(texV))&63;
 +                            if(image->second.alpha[sy*64+sx]<128)continue;
++                            const auto& texel=image->second.pixels[sy*64+sx];
++                            // Use the source color, not animated/darkened lighting,
++                            // so grass stays off dirt without blinking at night.
++                            if(!leaf&&!foliageGreenPixel(texel[0],texel[1],texel[2]))continue;
 +                            for(int c=0;c<3;++c) color[c]=image->second.pixels[sy*64+sx][c]*(shade[0][c]+(shade[1][c]-shade[0][c])*u+(shade[2][c]-shade[0][c])*vv);
 +                        }
 +                        static bool notedColor=false;

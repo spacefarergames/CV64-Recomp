@@ -4,7 +4,7 @@ if (APPLE)
     set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Minimum OS X deployment version")
 endif()
 
-project(CV64Recompiled VERSION 2.0.1 LANGUAGES C CXX)
+project(CV64Recompiled VERSION 2.0.2 LANGUAGES C CXX)
 set(CMAKE_C_STANDARD 17)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -255,6 +255,10 @@ if (WIN32)
             "${CMAKE_SOURCE_DIR}/recomplauncher.json"
             "${CMAKE_SOURCE_DIR}/mods.default.json"
             "$<TARGET_FILE_DIR:CV64Recompiled>"
+        COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:CV64Recompiled>/tools"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${CMAKE_SOURCE_DIR}/tools/hd_textures.py"
+            "$<TARGET_FILE_DIR:CV64Recompiled>/tools/hd_textures.py"
         COMMENT "Copying runtime assets"
     )
     add_dependencies(CV64Recompiled CV64RuntimeAssets)

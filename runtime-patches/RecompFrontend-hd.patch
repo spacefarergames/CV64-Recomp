@@ -200,7 +200,7 @@
 +            auto logo = context.create_element<Image>(default_title_wrapper, "assets/castlevania-logo.png");
 +            logo->set_width(360.0f);
 +            logo->set_height(160.0f);
-+            auto title = context.create_element<Label>(default_title_wrapper, "HD REMASTER 2.0", theme::Typography::Header2);
++            auto title = context.create_element<Label>(default_title_wrapper, "HD REMASTER " + recomp::get_project_version().to_string(), theme::Typography::Header2);
 +            title->set_color(Color{255, 221, 132, 255});
 +            title->set_font_size(34); title->set_letter_spacing(3);
 +            auto publisher = context.create_element<Label>(default_title_wrapper, "SPACEFARER RETRO REMASTERS", LabelStyle::Small);

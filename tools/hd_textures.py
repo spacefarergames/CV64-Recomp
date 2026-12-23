@@ -278,9 +278,9 @@ def classify_material(width, height, pixels):
     samples=[pixels[i:i+4] for i in range(0,len(pixels),max(4,(len(pixels)//1024//4)*4))]
     opaque=[p for p in samples if p[3]>=240]
     if len(opaque)<len(samples)*0.32:return "none"
-    green=sum(g>r*1.16 and g>b*1.12 and 24<g<205 for r,g,b,a in opaque)/len(opaque)
+    green=sum(g>r*1.12 and g>b*1.10 and 12<g<236 for r,g,b,a in opaque)/len(opaque)
     # Explicit per-hash overrides can disable painted green props or approve water.
-    if green>0.52:
+    if green>0.40:
         return "leaves" if len(opaque)/len(samples)<0.85 else "turf"
     return "none"
 
@@ -300,6 +300,7 @@ class Worker:
         self.baseline_hashes = set()
         self.settings_path = root.parent / "graphics.json"
         self.material_stamps = {}
+        self.material_dirty = False
         self.override_stamp = None
         self.playing = False
         self.hud_only = False
@@ -424,13 +425,22 @@ class Worker:
                 print(f"HD decode: {meta.name}: {error}", flush=True)
                 self.retry[base] = time.monotonic() + 60
         hud_keys={p.name[:16] for p in self.dump.glob("*.hud.json")}
-        changed=False
+        changed=self.material_dirty
+        classified=0
         for source in self.dump.glob("*.v5.png"):
             try:
                 if self.hud_only and source.name[:16] not in hud_keys:continue
                 stamp=source.stat().st_mtime_ns
                 if self.material_stamps.get(source.name)==stamp:continue
+                key=source.name[:16]
+                # A shipped complete profile already covers these captures. Do
+                # not decode the entire library again on the first live scan.
+                if source.name not in self.material_stamps and key in self.materials:
+                    self.material_stamps[source.name]=stamp
+                    continue
+                if background and classified>=16:break
                 width,height,pixels=read_png_rgba(source)
+                classified+=1
                 kind=classify_material(width,height,pixels)
                 key=source.name[:16];self.materials[key]=kind
                 self.material_stamps[source.name]=stamp;changed=True
@@ -442,7 +452,11 @@ class Worker:
         if changed:
             try: merged={**self.materials,**json.loads(overrides.read_text())}
             except (OSError,ValueError):merged=self.materials
-            atomic_json(self.root/"materials.json",merged)
+            try:
+                atomic_json(self.root/"materials.json",merged)
+                self.material_dirty=False
+            except OSError:
+                self.material_dirty=True
         cpu_images = {meta.name[:-11] + ".png" for meta in self.dump.glob("*.v5.frame.json")}
         pending = []
         cached_updates = 0

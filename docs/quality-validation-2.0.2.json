@@ -1,0 +1,28 @@
+{
+  "state": "passed",
+  "version": "2.0.2",
+  "native_maps": [
+    0,
+    1,
+    2,
+    3,
+    6,
+    9,
+    19,
+    24
+  ],
+  "exitcode": 0,
+  "max_anchor_drift": 0.0,
+  "max_grass": 4299,
+  "max_leaves": 320,
+  "max_canopies": 184,
+  "HD_Carrie_and_Reinhardt": "bound",
+  "texture_source": "complete local pack",
+  "texture_entries": 16692,
+  "focused_worker_tests": 43,
+  "native_texel_tests": "passed",
+  "material_layer_tests": "passed",
+  "modified_dependency_patches": "clean-index passed",
+  "launcher_heading": "HD REMASTER 2.0.2; visually verified",
+  "coverage": "Sampled eight native scene starts and camera movement; not exhaustive game/hardware coverage."
+}

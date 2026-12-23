@@ -145,6 +145,34 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(materials[seeded],'grass')
         self.assertIn('0123456789abcdef',materials)
 
+    def test_seeded_capture_does_not_decode_the_whole_material_library(self):
+        key='0123456789abcdef'
+        self.worker.materials[key]='turf';self.worker.baseline_hashes={key}
+        with patch('hd_textures.read_png_rgba',side_effect=AssertionError('Seed was decoded')):
+            self.worker.scan(force=True)
+        self.assertEqual(self.worker.materials[key],'turf')
+
+    def test_background_material_classification_has_a_bounded_batch(self):
+        keys={f'{i:016x}' for i in range(20)}|{'0123456789abcdef'}
+        for key in keys:(self.worker.dump/(key+'.v5.png')).write_bytes(png(2,3))
+        self.worker.baseline_hashes=keys;self.worker.playing=True
+        self.worker.scan(force=True)
+        self.assertEqual(len(self.worker.materials),16)
+        self.worker.scan(force=True)
+        self.assertEqual(len(self.worker.materials),21)
+
+    def test_busy_material_publication_is_retried_without_losing_hints(self):
+        from hd_textures import atomic_json
+        self.worker.baseline_hashes={'0123456789abcdef'}
+        def busy(path,value):
+            if path.name=='materials.json':raise PermissionError('busy')
+            return atomic_json(path,value)
+        with patch('hd_textures.atomic_json',side_effect=busy):self.worker.scan(force=True)
+        self.assertTrue(self.worker.material_dirty)
+        self.worker.scan(force=True)
+        self.assertFalse(self.worker.material_dirty)
+        self.assertIn('0123456789abcdef',json.loads((self.root/'materials.json').read_text()))
+
     def test_refined_pack_coverage_refresh_keeps_detail_and_source(self):
         key="0123456789abcdef"
         (self.worker.dump/(key+".v5.hud.json")).write_text('{}')
@@ -360,6 +388,11 @@ class MaterialClassificationTests(unittest.TestCase):
     def test_sparse_green_glyphs_are_not_foliage(self):
         pixels=bytes([40,190,20,255])*96+bytes([0,0,0,0])*(1024-96)
         self.assertEqual(classify_material(32,32,pixels),"none")
+    def test_dark_green_and_mixed_grass_edges_are_detected(self):
+        self.assertEqual(classify_material(32,32,bytes([12,23,8,255])*1024),'turf')
+        mixed=bytes([35,90,20,255])*480+bytes([100,65,30,255])*544
+        self.assertEqual(classify_material(32,32,mixed),'turf')
+
     def test_gray_stone_is_not_turf(self):
         self.assertEqual(classify_material(32,32,bytes([70,75,68,255])*1024),"none")
 

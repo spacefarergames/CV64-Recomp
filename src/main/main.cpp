@@ -73,7 +73,7 @@
 
 #include "../../lib/rt64/src/contrib/stb/stb_image.h"
 
-const std::string version_string = "2.0.1";
+const std::string version_string = "2.0.2";
 
 template<typename... Ts>
 void exit_error(const char* str, Ts ...args) {
@@ -598,7 +598,7 @@ int main(int argc, char** argv) {
     try {
         if (!launcher_integration::parse(argc, argv)) return 2;
         if (launcher_integration::options().help) {
-            printf("Castlevania 64 HD Recomp 2.0\n--game PATH  Import your USA 1.0 ROM and play\n--prepare    Import/verify the ROM without opening a window\n--play       Start the already imported game\n");
+            printf("Castlevania 64 HD Recomp %s\n--game PATH  Import your USA 1.0 ROM and play\n--prepare    Import/verify the ROM without opening a window\n--play       Start the already imported game\n", version_string.c_str());
             return 0;
         }
         const auto& launch = launcher_integration::options();

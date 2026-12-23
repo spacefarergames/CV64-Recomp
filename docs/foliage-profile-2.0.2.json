@@ -1,0 +1,42 @@
+{
+  "entries_reviewed": 16692,
+  "new_candidates_reviewed": 59,
+  "new_vegetation_surfaces": 6,
+  "false_positives_excluded": 53,
+  "classes": {
+    "none": 16615,
+    "stone": 19,
+    "leaves": 25,
+    "turf": 30,
+    "water": 1,
+    "tree": 2
+  },
+  "approved": [
+    {
+      "hash": "1dc8dc4084dfbf1a",
+      "kind": "turf"
+    },
+    {
+      "hash": "23dcf31317843a78",
+      "kind": "leaves"
+    },
+    {
+      "hash": "39bcaf8315c7c299",
+      "kind": "leaves"
+    },
+    {
+      "hash": "a4b4c40d7818e91a",
+      "kind": "leaves"
+    },
+    {
+      "hash": "c9eedfa51683c8d6",
+      "kind": "turf"
+    },
+    {
+      "hash": "fab50cac81bd6c70",
+      "kind": "turf"
+    }
+  ],
+  "scope": "Complete local HD pack; per-pixel green mask and native world/depth/slope tests remain required.",
+  "additional_nonvegetation_captures": 40
+}
