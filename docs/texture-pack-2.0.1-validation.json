@@ -1,0 +1,17 @@
+{
+  "state": "passed",
+  "textures": 15677,
+  "zero_alpha_rgb_repaired": 1,
+  "repaired": [
+    {
+      "hash": "88d40b773151fa52",
+      "path": "textures/88d40b773151fa52.32ddbb3816453fd2.rgb-retained.png",
+      "size": [
+        717,
+        717
+      ]
+    }
+  ],
+  "archive_crc": "passed",
+  "archive_bytes": 1002027802
+}

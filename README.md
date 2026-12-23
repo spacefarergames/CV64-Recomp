@@ -1,7 +1,9 @@
 <p align="center"><img src="assets/castlevania-logo.png" width="560" alt="Castlevania 64"></p>
-<h1 align="center">Castlevania 64 HD Recomp | 2.0</h1>
+<h1 align="center">Castlevania 64 HD Recomp | 2.0.1</h1>
 <p align="center"><b>SPACEFARER RETRO REMASTERS</b><br>A native PC recompilation. A detailed HD presentation. The original adventure.</p>
-<p align="center"><a href="https://github.com/spacefarergames/CV64-Recomp/releases/latest"><b>DOWNLOAD FOR WINDOWS x64</b></a> | <a href="#gallery">Screenshots</a> | <a href="docs/CHANGELOG-2.0.md">What's new</a> | <a href="BUILDING.md">Build from source</a></p>
+<p align="center"><a href="https://github.com/spacefarergames/CV64-Recomp/releases/latest"><b>DOWNLOAD FOR WINDOWS x64</b></a> | <a href="#gallery">Screenshots</a> | <a href="docs/CHANGELOG-2.0.1.md">What's new</a> | <a href="BUILDING.md">Build from source</a></p>
+
+<p align="center"><a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a></p>
 
 ![Castlevania 64 HD Recomp launcher artwork](assets/menu-background.jpg)
 
@@ -11,7 +13,7 @@ This is an unofficial fan project, unaffiliated with Konami. Supply your own com
 
 ## Start playing
 
-1. Download **Castlevania64-HD-Recomp-2.0-Windows-x64.zip** from [Releases](https://github.com/spacefarergames/CV64-Recomp/releases/latest).
+1. Download **Castlevania64-HD-Recomp-2.0.1-Windows-x64.zip** from [Releases](https://github.com/spacefarergames/CV64-Recomp/releases/latest).
 2. Extract the **whole ZIP** into a writable folder. Do not run the game from inside the archive.
 3. Run **Launch Castlevania 64 HD Recomp.cmd** or **CV64Recompiled.exe**.
 4. Import your own **Castlevania (USA), version 1.0** ROM when prompted. This is Castlevania 64, not Legacy of Darkness.
@@ -21,7 +23,7 @@ The bundled RTZ texture pack is enabled in the fresh portable configuration. Add
 
 **Supported original big-endian ROM SHA-1:** `989a28782ed6b0bc489a1bbbd7bec355d8f2707e`.
 
-**Upgrading:** extract 2.0 into a fresh folder. Do not merge the older implementation's executables, plugins or configuration into this native runtime. Preserve a backup of existing saves.
+**Upgrading:** extract 2.0.1 into a fresh folder. Do not merge the older implementation's executables, plugins or configuration into this native runtime. Preserve a backup of existing saves.
 
 ## An HD cast, with native animation
 
@@ -35,6 +37,14 @@ The bundled RTZ texture pack is enabled in the fresh portable configuration. Add
 | **Opening castle** | Detailed castle replacement integrated with the intro and its native reflected view |
 
 Character replacements have independent **Graphics** switches. The original game controls movement, combat, timing and collision. HD clothing and replacement silhouettes remain approximations of the native rigs.
+
+## RecompLauncher support (2.0.1)
+
+2.0.1 also restores Reinhardt's red scarf texture after an RGB-loss regression during resizing. The corrected 15,677-entry RTZ is bundled.
+
+The Windows download includes a RecompLauncher profile and the complete texture pack. Easy Setup imports your own USA 1.0 ROM once, then starts the game directly. Launcher-managed saves, settings, mods and background texture caches stay in its data folder across game updates. The launcher exposes 39 display, HD model, world, camera, texture and audio controls.
+
+The catalog listing is being prepared under [Spacefarer Games](https://recomplauncher.com/dev/spacefarergames); inclusion and moderation are separate from the released integration. [Integration details and validation](docs/recomplauncher-support.md). Standalone installation remains available and preserves its existing settings.
 
 ## HD model close-ups
 

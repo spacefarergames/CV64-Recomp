@@ -1,0 +1,23 @@
+{
+  "version": "2.0.1",
+  "state": "passed",
+  "focused_tests": {
+    "ROM_setup": 5,
+    "texture_worker": 39,
+    "texture_resize": 2
+  },
+  "native_managed_launch": "passed",
+  "native_standalone_launch": "passed",
+  "managed_baseline_archive": "bound without copy",
+  "managed_installation_writes": "none",
+  "dependency_patches_clean_index": 5,
+  "profile_schema": "passed",
+  "launcher_settings": 39,
+  "texture_entries": 15677,
+  "archive_bytes": 1002027802,
+  "scarf_rgb": "restored; native alpha and dimensions retained",
+  "public_ROM_resource": "absent",
+  "platform": "Windows x64",
+  "catalog_submission": "pending developer sign-in / moderation",
+  "coverage": "sampled native fixtures; not exhaustive gameplay or hardware coverage"
+}
