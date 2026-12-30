@@ -48,7 +48,8 @@
     ],
     "args": [
       "--play"
-    ]
+    ],
+    "opens": "game"
   },
   "config": [
     {
@@ -75,8 +76,8 @@
         "rr_option": "\"Manual\"",
         "rr_manual_value": "60",
         "hd_textures": "true",
-        "hd_effect_quality": "\"Balanced\"",
-        "hd_upscale_budget": "\"Background\""
+        "hd_effect_quality": "\"Performance\"",
+        "hd_upscale_budget": "\"AfterPlay\""
       }
     },
     {
@@ -836,13 +837,13 @@
       "in": "graphics",
       "choices": [
         {
-          "label": "Background",
+          "label": "Background (menus only)",
           "set": {
             "hd_upscale_budget": "\"Background\""
           }
         },
         {
-          "label": "Fast",
+          "label": "Fast (after play)",
           "set": {
             "hd_upscale_budget": "\"Fast\""
           }
@@ -855,9 +856,9 @@
         }
       ],
       "defaults": {
-        "hd_upscale_budget": "\"Background\""
+        "hd_upscale_budget": "\"AfterPlay\""
       },
-      "help": "The bundled pack is always available; this controls work on missing textures only."
+      "help": "After play is recommended. Background pauses during gameplay; Fast waits until exit. The complete bundled pack remains available immediately."
     },
     {
       "id": "hd_capture",

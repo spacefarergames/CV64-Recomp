@@ -156,6 +156,8 @@ class PipelineTests(unittest.TestCase):
         keys={f'{i:016x}' for i in range(20)}|{'0123456789abcdef'}
         for key in keys:(self.worker.dump/(key+'.v5.png')).write_bytes(png(2,3))
         self.worker.baseline_hashes=keys;self.worker.playing=True
+        (self.root.parent/"graphics.json").write_text(json.dumps({"hd_upscale_budget":"Background"}))
+        self.worker.performance=lambda:{"gameplay":False}
         self.worker.scan(force=True)
         self.assertEqual(len(self.worker.materials),16)
         self.worker.scan(force=True)
@@ -302,17 +304,32 @@ class PipelineTests(unittest.TestCase):
             self.assertFalse(self.worker.scan())
             gpu.assert_not_called()
 
+    def test_fast_defers_gpu_until_game_closes(self):
+        self.worker.playing=True
+        with patch.object(self.worker,"budget",return_value=2), patch("hd_textures.subprocess.run") as gpu:
+            self.assertFalse(self.worker.scan(force=True));gpu.assert_not_called()
+
+    def test_background_pauses_without_live_telemetry(self):
+        self.worker.playing=True
+        with patch.object(self.worker,"budget",return_value=1), patch.object(self.worker,"performance",return_value={}), patch("hd_textures.subprocess.run") as gpu:
+            self.assertFalse(self.worker.scan(force=True));gpu.assert_not_called()
+
+    def test_background_pauses_during_gameplay(self):
+        self.worker.playing=True
+        with patch.object(self.worker,"budget",return_value=1), patch.object(self.worker,"performance",return_value={"gameplay":True}), patch("hd_textures.subprocess.run") as gpu:
+            self.assertFalse(self.worker.scan(force=True));gpu.assert_not_called()
+
     def test_background_uses_small_batches(self):
         self.worker.playing = True
         for key in ("1111111111111111", "2222222222222222"):
             (self.worker.dump / (key + ".v5.png")).write_bytes(png(2, 3))
-        with patch.object(self.worker, "budget", return_value=1), patch("hd_textures.time.sleep"), patch("hd_textures.subprocess.run", side_effect=self.upscale) as gpu:
+        with patch.object(self.worker, "performance", return_value={"gameplay":False}), patch.object(self.worker, "budget", return_value=1), patch("hd_textures.time.sleep"), patch("hd_textures.subprocess.run", side_effect=self.upscale) as gpu:
             self.assertTrue(self.worker.scan(force=True))
             self.assertEqual(gpu.call_count, 3)
         self.assertEqual(len(self.worker.state), 3)
 
-    def test_background_is_default(self):
-        self.assertEqual(self.worker.budget(), 1)
+    def test_after_play_is_default(self):
+        self.assertEqual(self.worker.budget(), 0)
 
     def test_cpu_screen_enters_the_upscale_and_pack_pipeline(self):
         self.source.unlink()
@@ -344,13 +361,13 @@ class PipelineTests(unittest.TestCase):
 
     def test_background_yields_under_render_pressure(self):
         self.worker.playing=True
-        with patch.object(self.worker,"performance",return_value={"cooldown_ms":3000}), patch("hd_textures.subprocess.run") as gpu:
+        with patch.object(self.worker,"budget",return_value=1), patch.object(self.worker,"performance",return_value={"cooldown_ms":3000,"gameplay":False}), patch("hd_textures.subprocess.run") as gpu:
             self.assertFalse(self.worker.scan(force=True))
             gpu.assert_not_called()
 
     def test_background_resumes_when_pressure_clears(self):
         self.worker.playing=True
-        with patch.object(self.worker,"performance",return_value={"cooldown_ms":0}), patch("hd_textures.time.sleep"), patch("hd_textures.subprocess.run",side_effect=self.upscale) as gpu:
+        with patch.object(self.worker,"budget",return_value=1), patch.object(self.worker,"performance",return_value={"cooldown_ms":0,"gameplay":False}), patch("hd_textures.time.sleep"), patch("hd_textures.subprocess.run",side_effect=self.upscale) as gpu:
             self.assertTrue(self.worker.scan(force=True))
             gpu.assert_called_once()
 

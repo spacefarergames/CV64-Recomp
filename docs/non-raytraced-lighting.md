@@ -1,12 +1,12 @@
 # Atmospheric lighting without hardware ray tracing
 
-Included in the 2.0.3 Windows release.
+Optional experimental effect, introduced in 2.0.3 and disabled by default in 2.0.4.
 
 The [0.8.1 reference](https://github.com/DankZoneStudios/CV64Recomp/releases/tag/0.8.1)
 combines directional light, shadows and atmospheric shafts. This implementation
 recreates the atmospheric appearance using the ordinary raster renderer.
 
-Graphics → **Atmospheric Light Shafts** controls the effect (default 40%; zero
+Graphics → **Atmospheric Light Shafts** controls the effect (default 0% in 2.0.4; zero
 disables it). **HD Effects Quality** selects 6, 10 or 16 integration samples.
 Dynamic Lighting controls the surface fill, and the existing actor/stage shadow
 options remain independent. No ray-query or hardware ray-tracing feature is used.
@@ -21,8 +21,8 @@ band are excluded. Native dialogue/pause states additionally suppress beams whil
 
 Outdoor profiles cover Forest of Silence, Castle Wall, Villa Yard, Maze Garden,
 Castle Keep Stairs and Castle Keep. Enclosed or unreviewed maps have no sky profile.
-The existing soft planar actor shadows use the atmospheric direction outdoors;
-large actors retain the bounded original projection. Interpolated scene-camera
+Actor shadows use their independent direction; shafts no longer change shadow projection.
+Large actors retain the bounded original projection. Interpolated scene-camera
 reconstruction also accounts for the static world transform.
 
 This is a screen-space approximation. Off-screen occluders are unavailable, and

@@ -330,9 +330,9 @@ void banjo::init_config() {
     graphics_config.add_bool_option("hd_capture", "Asynchronous Texture Capture", "Capture texture memory through a bounded background writer. A full queue retries later instead of waiting for disk.", true);
     graphics_config.add_bool_option("hd_capture_2d", "Capture Text, Logos and 2D Assets", "Include rectangle-drawn fonts, title logo tiles, menu artwork and HUD textures in automatic capture and upscaling. Palette and alpha are preserved.", true);
     const std::vector<recomp::config::ConfigOptionEnumOption> budgets = {
-        {0, "AfterPlay", "After play"}, {1, "Background", "Background"}, {2, "Fast", "Fast"}
+        {0, "AfterPlay", "After play"}, {1, "Background", "Background"}, {2, "Fast", "Fast (after play)"}
     };
-    graphics_config.add_enum_option("hd_upscale_budget", "Upscayl GPU Budget", "Background uses small throttled batches so completed textures become visible during play. Fast finishes the queue sooner but competes more with rendering. After play saves GPU work until the game closes. Upscayl Lite is used in every mode.", budgets, uint32_t(1));
+    graphics_config.add_enum_option("hd_upscale_budget", "Upscayl GPU Budget", "After play defers GPU upscaling until the game closes. Background permits small menu-only batches and pauses during gameplay. Fast also waits until the game closes to avoid GPU contention. Completed replacements remain available in every mode. Uses Upscayl Lite.", budgets, uint32_t(0));
     for (const auto* id : {"hd_light_shafts", "hd_draw_distance", "hd_stage_shadows", "hd_stage_shadow_strength", "hd_skeleton_ape", "hd_intro_castle", "hd_title_logo", "hd_malus", "hd_forest_mist", "hd_floor_reflections", "hd_wet_ground", "hd_skeletons", "hd_mouse_camera", "hd_dpad_camera", "hd_camera_speed", "hd_actor_shadows", "hd_actor_shadow_softness", "hd_actor_shadow_strength", "hd_trees", "hd_reinhardt", "hd_reinhardt_brightness", "hd_carrie", "hd_lighting", "hd_bloom", "hd_shadows", "hd_textures", "hd_capture", "hd_capture_2d", "hd_grass", "hd_grass_density", "hd_particles", "hd_particle_density", "hd_ao", "hd_effect_quality", "hd_leaves", "hd_leaf_density", "hd_water", "hd_water_strength", "hd_framebuffers"}) {
         graphics_config.add_option_change_callback(id, [](auto, auto, recomp::config::OptionChangeContext context) {
             if (context == recomp::config::OptionChangeContext::Permanent) apply_hd_options();
@@ -367,6 +367,15 @@ void banjo::init_config() {
         for(const auto* key:{"hd_actor_shadows","hd_stage_shadows"})stable.update_option_value(key,false);
         stable.update_option_value("hd_effect_quality",uint32_t(0));
         if(stable.save_config()){std::ofstream marker(stabilityMarker);marker<<"1\n";}
+    }
+    const auto upscaleMarker=recomp::get_config_path()/"hd-upscale-stability-v1";
+    if(!std::filesystem::exists(upscaleMarker)) {
+        auto& stable=recompui::config::get_graphics_config();
+        std::error_code ec;
+        const auto original=recomp::get_config_path()/"graphics.json";
+        if(std::filesystem::exists(original))std::filesystem::copy_file(original,recomp::get_config_path()/"graphics.before-upscale-stability-v1.json",std::filesystem::copy_options::none,ec);
+        stable.update_option_value("hd_upscale_budget",uint32_t(0));
+        if(stable.save_config()){std::ofstream marker(upscaleMarker);marker<<"1\n";}
     }
     apply_hd_options();
     applyAudio();

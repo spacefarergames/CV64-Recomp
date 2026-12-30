@@ -345,8 +345,8 @@ class Worker:
             return False
 
     def budget(self):
-        value = self.settings().get("hd_upscale_budget", "Background")
-        return {"AfterPlay": 0, "Background": 1, "Fast": 2}.get(value, value if isinstance(value, int) else 1)
+        value = self.settings().get("hd_upscale_budget", "AfterPlay")
+        return {"AfterPlay": 0, "Background": 1, "Fast": 2}.get(value, value if isinstance(value, int) else 0)
 
     def is_playing(self):
         if self.playing:
@@ -368,7 +368,7 @@ class Worker:
             return {}
 
     def background_paused(self):
-        return self.is_playing() and self.budget()==1 and self.performance().get("cooldown_ms",0)>0
+        return self.is_playing() and self.budget()==1 and (self.performance().get("cooldown_ms",0)>0 or self.performance().get("gameplay",True))
 
     def migrate_raw_view(self, meta, info):
         legacy=meta.name[:16];key=raw_view_hash(int(legacy,16),info)
@@ -386,7 +386,7 @@ class Worker:
 
     def scan(self, force=False):
         hud_keys={p.name[:16] for p in self.dump.glob("*.hud.json")}
-        if (self.is_playing() and self.budget() == 0) or self.background_paused():
+        if (self.is_playing() and self.budget() in (0, 2)) or self.background_paused():
             return False
         background=self.is_playing() and self.budget()==1
         gameplay=self.performance().get("gameplay",False)
@@ -514,7 +514,7 @@ class Worker:
         # Amortize Vulkan/model startup across small batches while publishing during play.
         batch_size = 1 if self.is_playing() and self.budget() == 1 else getattr(self, "offline_batch_size", 16)
         for begin in range(0, len(pending), batch_size):
-            if (self.is_playing() and self.budget() == 0) or self.background_paused():
+            if (self.is_playing() and self.budget() in (0, 2)) or self.background_paused():
                 break
             batch_started=time.monotonic()
             batch = pending[begin:begin + batch_size]

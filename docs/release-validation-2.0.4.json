@@ -1,0 +1,91 @@
+{
+  "version": "2.0.4",
+  "state": "passed sampled checks",
+  "gpu": "AMD Radeon (TM) Graphics",
+  "backends": [
+    "Direct3D12",
+    "Vulkan"
+  ],
+  "public_executable_sha256": "83b9262714cc138a2fe86bed7985412526c742993152d7dcf3d55146b44bc079",
+  "embedded_rom": false,
+  "texture_pack": {
+    "state": "passed",
+    "version": "2.0.4",
+    "texture_count": 29257,
+    "added_since_2.0.3": 12425,
+    "archive_bytes": 1194195598,
+    "sha256": "517693ee881f3bff3afa85c9f83c208be98d4bcf25746d4645aba92b0d7f97d8",
+    "archive_crc": "passed",
+    "compression": "Deflate, per-entry streaming",
+    "complete_frozen_manifest": true,
+    "material_profile_covers_every_texture": true,
+    "scarf_repair_preserved": true,
+    "new_material_hints": "Unreviewed new surfaces conservatively remain none; existing reviewed hints retained."
+  },
+  "worker_tests": 46,
+  "ROM_setup_tests": 5,
+  "launcher_schema": "current public schema passed",
+  "launcher_start_opens": "game",
+  "launcher_settings": 41,
+  "runtime_patches": "rt64, RecompFrontend and plume apply cleanly to pinned base indexes",
+  "native_unit_tests": [
+    "scene/camera interpolation",
+    "receiver-plane tangent velocity, slope changes and teleport rejection"
+  ],
+  "native_phases": {
+    "default": {
+      "backend": "D3D12",
+      "maps": [
+        0,
+        3,
+        6,
+        9
+      ],
+      "exit_code": 0,
+      "camera_anchor_drift": 0.0,
+      "experimental_effects_disabled": true,
+      "quality": "Performance",
+      "frame_capture": "passed"
+    },
+    "vulkan": {
+      "backend": "Vulkan",
+      "maps": [
+        0,
+        6
+      ],
+      "exit_code": 0,
+      "camera_anchor_drift": 0.0,
+      "experimental_effects_disabled": true,
+      "quality": "Performance",
+      "frame_capture": "passed"
+    }
+  },
+  "screenshots": [
+    "docs/images/2.0.4/forest-default.jpg",
+    "docs/images/2.0.4/maze-default.jpg",
+    "docs/images/2.0.4/vulkan-default.jpg"
+  ],
+  "limits": [
+    "Sampled scenes, one local AMD GPU; not exhaustive hardware or whole-game coverage.",
+    "Vulkan fixture uses native-target frame readback; Direct3D12 captures the final presented frame.",
+    "No Linux/macOS/Proton tests or builds.",
+    "Experimental effects remain optional and off by default; no guarantee for every opt-in configuration."
+  ],
+  "long_run": {
+    "version": "2.0.4",
+    "duration_seconds": 145,
+    "exit_code": 0,
+    "maps": [
+      0,
+      6
+    ],
+    "capture_enabled": true,
+    "experimental_effects_disabled": true,
+    "upscale_budget": "AfterPlay",
+    "telemetry_samples": 282,
+    "sampled_present_median_ms": 17.0,
+    "max_monitor_gap_seconds": 1.0309999999590218,
+    "audio_recovery_messages": 1,
+    "limitation": "Sparse 500ms monitor samples and sampled scenes; does not exclude short individual hitches or guarantee every GPU/driver. No frame readback or concurrent compilation."
+  }
+}

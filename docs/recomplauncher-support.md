@@ -1,6 +1,6 @@
 # RecompLauncher integration
 
-Profile: [`recomplauncher.json`](../recomplauncher.json). Repository: [spacefarergames/CV64-Recomp](https://github.com/spacefarergames/CV64-Recomp). Windows player release: [v2.0.3](https://github.com/spacefarergames/CV64-Recomp/releases/tag/v2.0.3).
+Profile: [`recomplauncher.json`](../recomplauncher.json). Repository: [spacefarergames/CV64-Recomp](https://github.com/spacefarergames/CV64-Recomp). Windows player release: [v2.0.4](https://github.com/spacefarergames/CV64-Recomp/releases/tag/v2.0.4).
 
 ## Installation and updates
 
@@ -10,13 +10,13 @@ Easy Setup invokes `--prepare --game=PATH`, validates the supported USA 1.0 game
 
 `RECOMPLAUNCHER_DATA` takes precedence over portable.txt. Managed saves use data/saves; settings and the cached ROM use data; mods use data/mods; renderer cache uses data/cache/rt64; live texture generation uses data/cache/hd; logs use data/logs. Installation assets are read-only at runtime. The bundled baseline archive loads directly, with generated and explicit user replacements following it. No old standalone data is silently moved. Back up existing standalone saves before copying them into a new managed installation.
 
-The profile includes 41 settings, graphics API selection and folder actions. Launcher defaults select 60 Hz interpolation and Balanced effects with background upscaling; gameplay timing remains native. Big Picture requests fullscreen. The game contains no independent updater. Standalone no-argument launches retain their launcher and existing data path.
+The profile includes 41 settings, graphics API selection and folder actions. Launcher defaults select 60 Hz interpolation and Performance effects with After play upscaling and experimental lighting/shadows off; gameplay timing remains native. Big Picture requests fullscreen. The game contains no independent updater. Standalone no-argument launches retain their launcher and existing data path.
 
 ## Verification
 
 The profile is checked against the current published JSON schema. Headless tests cover three ROM byte orders, ZIP imports, Unicode paths, repeat setup without the original file, incorrect inputs, interrupted setup recovery and traversal-safe ZIP handling. Worker tests cover baseline archive deduplication, explicit managed settings paths and retention of material classifications.
 
-Native managed-startup and packaging results are recorded with the release validation. The audited 2.0 texture archive is the baseline; 2.0.1 repairs the scarf RGB while preserving its original entries; 2.0.3 bundles the complete 16,692-entry pack. This does not imply exhaustive scene, hardware or controller coverage.
+Native managed-startup and packaging results are recorded with the release validation. The audited 2.0 texture archive is the baseline; 2.0.1 repairs the scarf RGB while preserving its original entries; 2.0.4 bundles the complete 29,257-entry pack. This does not imply exhaustive scene, hardware or controller coverage.
 
 ## Scope and remaining standards
 
@@ -24,7 +24,7 @@ Only a Windows x64 build is distributed. Native Linux/macOS and Proton are untes
 
 ## Catalog registration
 
-There is no existing Castlevania listing at the time this integration was prepared. The account owner is [spacefarergames](https://recomplauncher.com/dev/spacefarergames). Submit the public GitHub repository through [Submit a game](https://recomplauncher.com/submit?platform=pc); the release includes the required root profile. Catalog moderation is external to this repository. The README badge links to the launcher homepage until an approved game URL is available.
+The existing listing is [Castlevania 64 HD Recomp](https://recomplauncher.com/game/cv64-recomp), owned by [spacefarergames](https://recomplauncher.com/dev/spacefarergames). The README badge links directly to it. The release ships the updated profile beside the executable, including `start.opens: game`, all 41 settings and the complete texture pack. RecompLauncher reads release metadata from GitHub; its public catalog may refresh later than publication.
 
 Suggested listing title: Castlevania 64 HD Recomp. Category: Nintendo 64 native recompilation. Summary: Native Castlevania 64 HD remaster with optional animated HD characters, a bundled HD texture library, reactive foliage, soft shadows, animated water, widescreen UI and modern camera controls. Requires the player's own USA 1.0 ROM. Use the existing repository screenshots and artwork; keep the original game credits.
 

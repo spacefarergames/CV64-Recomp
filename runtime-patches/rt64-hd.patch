@@ -1663,7 +1663,7 @@
 +} }
 --- /dev/null
 +++ b/src/hle/rt64_hd_grass.h
-@@ -0,0 +1,614 @@
+@@ -0,0 +1,623 @@
 +#pragma once
 +#include "common/rt64_hd_foliage_range.h"
 +#include "common/rt64_hd_foliage_texel.h"
@@ -1707,6 +1707,14 @@
 +#endif
 +    const auto path=root?std::filesystem::path(root)/"materials.json":std::filesystem::path("hd/materials.json");
 +    pending=std::async(std::launch::async,[path]() -> std::optional<Materials> {
++        // Check small metadata off-thread; do not rebuild and retire the entire
++        // material hash map every two seconds when no profile changed.
++        const std::array<std::filesystem::path,4> profiles={path,std::filesystem::path("assets/hd-materials.json"),std::filesystem::path("assets/hd-material-overrides.json"),path.parent_path()/"material-overrides.json"};
++        using Stamp=std::pair<std::filesystem::file_time_type,uintmax_t>;
++        static std::optional<std::array<Stamp,4>> previous;
++        std::array<Stamp,4> stamps{};
++        for(size_t i=0;i<profiles.size();++i){std::error_code ec;stamps[i].first=std::filesystem::last_write_time(profiles[i],ec);if(ec)stamps[i].first=std::filesystem::file_time_type::min();ec.clear();stamps[i].second=std::filesystem::file_size(profiles[i],ec);if(ec)stamps[i].second=0;}
++        if(previous && *previous==stamps)return std::nullopt;
 +        Materials updated;
 +        try {
 +            auto j=nlohmann::json::object();
@@ -1720,6 +1728,7 @@
 +                updated.emplace(std::stoull(i.key(),nullptr,16),kind=="turf"?1:kind=="leaves"?2:kind=="water"?3:kind=="tree"?4:kind=="stone"?5:0);
 +            }
 +        }catch(...) {return std::nullopt;}
++        previous=stamps;
 +        return updated;
 +    });
 +}
@@ -3857,7 +3866,7 @@
      }
  
      void TextureCache::reloadReplacements(bool clearQueue, uint64_t exclusiveDbHash) {
-@@ -1455,11 +1479,62 @@
+@@ -1455,11 +1479,64 @@
          uploadQueueChanged.notify_all();
      }
  
@@ -3875,7 +3884,9 @@
 +        std::unique_lock mapLock(textureMapMutex, std::try_to_lock);if(!mapLock)return false;
 +        std::unique_lock queueLock(uploadQueueMutex, std::try_to_lock);if(!queueLock)return false;
 +        auto& replacements=textureMap.replacementMap;
++        bool adopted=false;
 +        if(replacements.replacementDirectories.empty()) {
++            adopted=true;
 +            // The manifest and filesystem index were already prepared off-thread.
 +            // Adopt them without rereading the directory or waiting on the GPU.
 +            if(!preparedFileSystem || preparedDatabase.config.hashVersion>TMEMHasher::CurrentHashVersion)return false;
@@ -3900,7 +3911,7 @@
 +            }
 +            if(replacements.fileSystemStreamSets[0].insert(path.relativePath).second){std::lock_guard streamLock(streamDescStackMutex);streamDescStack.push(StreamDescription(0,path.relativePath,false));streamDescStackChanged.notify_all();}
 +        };
-+        for(const auto& entry:target)if(entry.second.hdMenuResident)preloadMenu(entry.second);
++        if(adopted)for(const auto& entry:target)if(entry.second.hdMenuResident)preloadMenu(entry.second);
 +        const auto enqueue=[&](uint64_t hash){auto loaded=textureMap.hashMap.find(hash);if(loaded==textureMap.hashMap.end())return;const auto* t=textureMap.textures[loaded->second];addResolvedPaths(hash,t->width,t->height,t->tlut,t->loadTile,t->bytesTMEM,t->decodeTMEM,resolvedPathQueue);};
 +        unsigned budget=128;
 +        while(budget && !hdPendingResidentHashes.empty()){auto hash=hdPendingResidentHashes.back();hdPendingResidentHashes.pop_back();enqueue(hash);--budget;}

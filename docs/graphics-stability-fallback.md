@@ -1,6 +1,6 @@
 # Graphics stability and slowdown fallback
 
-Local development change after the published 2.0.3 release.
+Included in the 2.0.4 release.
 
 Repeated camera-motion flicker reports mean the experimental lighting and shadow
 paths are not suitable defaults. New profiles use Performance quality and start
@@ -31,3 +31,5 @@ Forest of Silence and Maze Garden, then restart with deliberate opt-ins. Samplin
 does not constitute a universal FPS or whole-game stability guarantee. The stable
 default is the supported fallback; optional effects can still depend on view
 coverage.
+
+GPU upscaling now defaults to After play. A separate one-time migration backs up settings as `graphics.before-upscale-stability-v1.json`; its marker preserves later preferences. Fast also waits until exit. Background batches pause during active gameplay or stale telemetry. The bundled pack loads independently of the worker. Unchanged material profiles no longer rebuild every two seconds, and incremental texture merges avoid rescanning all existing menu mappings.
